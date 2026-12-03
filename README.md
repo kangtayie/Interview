@@ -3,12 +3,49 @@
 자소서 기반 예상 질문 생성 → 질문 선택 → 가상 면접관과 면접 → 피드백까지의 **화면 흐름**을 구현한 프론트엔드입니다.
 AI/음성 기능은 모두 목업(mock)이며, API 키 없이 동작합니다.
 
-## 실행
+## 팀원용 시작 가이드
+
+### 0. 준비물
+
+- **레포 접근 권한**: private 레포라 초대를 받아야 합니다. GitHub 메일로 온 초대를 수락하세요.
+- **Git**: https://git-scm.com
+- **Node.js 18 이상** (LTS 권장): https://nodejs.org — 설치 후 `node -v`로 확인
+
+### 1. 처음 한 번: 코드 받고 실행
 
 ```bash
+git clone https://github.com/kangtayie/Interview.git
+cd Interview
 npm install
-npm run dev     # http://localhost:5173
+npm run dev
 ```
+
+브라우저에서 http://localhost:5173 을 열면 됩니다. 종료는 터미널에서 `Ctrl + C`.
+
+> 테스트용 자소서는 `samples/` 폴더에 있습니다. `/setup` 화면에서 txt 파일을 업로드하거나 내용을 붙여넣어 보세요.
+
+### 2. 작업할 때마다: 최신 코드 받기 → 작업 → 올리기
+
+```bash
+git pull                          # 작업 시작 전에 항상 최신 코드 받기
+npm install                       # package.json이 바뀌었을 때만 필요
+# ... 코드 수정 ...
+git add .
+git commit -m "무엇을 바꿨는지 한 줄 설명"
+git push
+```
+
+- 푸시하기 전에 `git status`로 올라갈 파일을 확인하세요.
+- `node_modules/`, `dist/`, `.env`는 `.gitignore`로 제외되어 있으니 올리지 않습니다.
+- `git push`가 거절되면(다른 팀원이 먼저 올린 경우) `git pull` 후 다시 `git push` 하세요.
+
+### 기타 명령어
+
+| 명령어 | 설명 |
+| --- | --- |
+| `npm run dev` | 개발 서버 실행 (저장하면 화면 자동 갱신) |
+| `npm run build` | 배포용 빌드 → `dist/` 생성 |
+| `npm run preview` | 빌드 결과를 로컬에서 미리보기 |
 
 ## 화면 흐름
 
