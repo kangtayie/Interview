@@ -24,20 +24,26 @@ npm run dev
 
 > 테스트용 자소서는 `samples/` 폴더에 있습니다. `/setup` 화면에서 txt 파일을 업로드하거나 내용을 붙여넣어 보세요.
 
-### 2. 작업할 때마다: 최신 코드 받기 → 작업 → 올리기
+### 2. 작업할 때마다: 이슈 → 브랜치 → 커밋 → PR
+
+> **커밋·이슈·브랜치·PR 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)를 꼭 읽어 주세요.**
+> `npm install`을 하면 git 훅이 켜져서, 커밋 메시지 형식이 틀리거나 `main`에 직접 커밋하면 커밋이 막힙니다.
 
 ```bash
-git pull                          # 작업 시작 전에 항상 최신 코드 받기
-npm install                       # package.json이 바뀌었을 때만 필요
+# GitHub에서 이슈를 만든 뒤 (예: 7번)
+git fetch origin
+git switch -c 7-feat/작업내용 origin/main     # 최신 main에서 브랜치 생성
+npm install                                  # package.json이 바뀌었을 때만 필요
 # ... 코드 수정 ...
 git add .
-git commit -m "무엇을 바꿨는지 한 줄 설명"
-git push
+git commit -m "feat(Questions): 질문 순서 바꾸기"   # <타입>(<범위>): <제목>
+git push -u origin 7-feat/작업내용
+# → GitHub에서 PR 생성 (타입 라벨 + 담당자 지정, 본문에 close #7)
 ```
 
 - 푸시하기 전에 `git status`로 올라갈 파일을 확인하세요.
 - `node_modules/`, `dist/`, `.env`는 `.gitignore`로 제외되어 있으니 올리지 않습니다.
-- `git push`가 거절되면(다른 팀원이 먼저 올린 경우) `git pull` 후 다시 `git push` 하세요.
+- PR은 CI(커밋 메시지·빌드·라벨/담당자 검사)가 모두 ✅여야 머지합니다.
 
 ### 기타 명령어
 

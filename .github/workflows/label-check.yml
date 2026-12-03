@@ -1,0 +1,57 @@
+# PR 에는 **라벨과 담당자**가 있어야 머지한다.
+#
+# 라벨이 없으면 목록에서 무슨 종류인지 안 보이고, 담당자가 없으면 누가 잡고 있는지 몰라 묻힌다.
+#
+# commit status 방식인 이유: 라벨·담당자는 PR을 연 뒤에 붙는 일이 많은데, labeled/assigned
+# 이벤트 job의 성패는 PR 검사 목록에 안 잡힌다. commit status는 PR head에 붙으므로
+# 라벨을 다는 순간 다시 돌아 초록으로 바뀐다.
+name: Label check
+
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled, assigned, unassigned]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            if (!pr || pr.state !== 'open') { core.info('열린 PR 이 아님 — 건너뜀'); return; }
+
+            const 라벨 = (pr.labels || []).map((l) => l.name);
+            const 담당 = (pr.assignees || []).map((a) => a.login);
+
+            // 타입 라벨이어야 한다. `documentation` 같은 GitHub 기본 라벨만 달고 넘어가면
+            // 목록에서 무슨 작업인지가 여전히 안 읽힌다.
+            const 타입 = ['✨feat', '🐛fix', '🔥hotfix', '♻️refactor', '📝docs', '🔧chore'];
+            const 단타입 = 라벨.filter((l) => 타입.includes(l));
+
+            const 빠진 = [];
+            if (!단타입.length) 빠진.push(`타입 라벨(${타입.join(' · ')}) 중 하나`);
+            if (!담당.length) 빠진.push('담당자');
+
+            const state = 빠진.length ? 'failure' : 'success';
+            const description = 빠진.length
+              ? `${빠진.join(' · ')} 가 없습니다`
+              : `${단타입.join(',')} · ${담당.join(',')}`;
+
+            // commit status 의 description 은 4바이트 문자를 거부한다(422). 라벨 이름의
+            // 이모지가 그대로 들어가면 검사 자체가 실패해 라벨을 제대로 단 PR 까지 막힌다.
+            const 요약 = description.replace(/[\u{10000}-\u{10FFFF}]/gu, '').slice(0, 140);
+
+            await github.rest.repos.createCommitStatus({
+              owner, repo, sha: pr.head.sha,
+              state, context: 'label', description: 요약,
+              target_url: `https://github.com/${owner}/${repo}/pull/${pr.number}`,
+            });
+            core.info(`${state} — ${description}`);

@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 메시지가 컨벤션(<타입>(<범위>): <제목>)을 지키는지 검사한다.
+# 규칙: CONTRIBUTING.md「1. 커밋 컨벤션」
+exec node "$(git rev-parse --show-toplevel)/scripts/check-commit-msg.mjs" "$1"

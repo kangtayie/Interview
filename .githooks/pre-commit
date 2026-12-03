@@ -1,0 +1,13 @@
+#!/bin/sh
+# main 브랜치에 직접 커밋하는 것을 막는다. 항상 이슈 브랜치에서 작업하고 PR로 합친다.
+# 규칙: CONTRIBUTING.md「3. 브랜치 전략」
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ "$branch" = "main" ]; then
+  echo ""
+  echo "✖ main 브랜치에 직접 커밋할 수 없습니다."
+  echo "  이슈를 만들고 브랜치에서 작업하세요:"
+  echo "    git fetch origin"
+  echo "    git switch -c {이슈번호}-{타입}/{작업내용} origin/main"
+  echo ""
+  exit 1
+fi
