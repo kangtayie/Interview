@@ -1,0 +1,88 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useHistory } from '@/context/HistoryContext';
+import { useInterview } from '@/context/InterviewContext';
+
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+
+/**
+ * 왼쪽 사이드바: 새 면접 시작, 진행 중인 면접, 지난 면접 목록.
+ * @param onNavigate 항목을 누르면 부른다 (모바일에서 사이드바를 닫는 데 쓴다)
+ */
+export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { session, reset } = useInterview();
+  const { items, ready, remove } = useHistory();
+  const inProgress = session?.status === 'in_progress' ? session : null;
+
+  const startNew = () => {
+    if (inProgress && !window.confirm('진행 중인 면접이 있어요. 새 면접을 시작할까요?')) return;
+    reset();
+    onNavigate();
+    router.push('/setup');
+  };
+
+  const confirmRemove = async (id: string, role: string) => {
+    if (!window.confirm(`${role} 면접 기록을 지울까요? 지우면 되돌릴 수 없어요.`)) return;
+    await remove(id);
+    if (pathname === `/history/${id}`) router.push('/history');
+  };
+
+  const isActive = (id: string) =>
+    pathname === `/history/${id}` || (pathname === '/review' && session?.id === id);
+
+  return (
+    <aside className="sidebar">
+      <Link href="/" className="brand" onClick={onNavigate}>
+        <span className="brand-mark">AI</span> 모의면접
+      </Link>
+
+      <button className="btn primary block" onClick={startNew}>
+        + 새 면접
+      </button>
+
+      {inProgress && (
+        <div className="side-section">
+          <p className="side-label">진행 중</p>
+          <Link href="/interview" className="side-item" onClick={onNavigate}>
+            <span className="side-title">{inProgress.role}</span>
+            <span className="side-sub">이어서 하기</span>
+          </Link>
+        </div>
+      )}
+
+      <div className="side-section grow">
+        <p className="side-label">지난 면접</p>
+        {ready && items.length === 0 && <p className="side-empty">끝낸 면접이 여기에 쌓여요.</p>}
+        <ul className="side-list">
+          {items.map((s) => (
+            <li key={s.id} className={isActive(s.id) ? 'side-row active' : 'side-row'}>
+              <Link href={`/history/${s.id}`} className="side-item" onClick={onNavigate}>
+                <span className="side-title">{s.role}</span>
+                <span className="side-sub">{shortDate(s.createdAt)}</span>
+              </Link>
+              <button
+                className="side-delete"
+                aria-label={`${s.role} 면접 기록 지우기`}
+                title="지우기"
+                onClick={() => void confirmRemove(s.id, s.role)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {items.length > 0 && (
+        <Link href="/history" className="side-footer" onClick={onNavigate}>
+          지난 면접 전체 보기
+        </Link>
+      )}
+    </aside>
+  );
+}
