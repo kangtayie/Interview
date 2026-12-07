@@ -1,5 +1,7 @@
-import { useNavigate } from 'react-router-dom';
-import { useInterview } from '../context/InterviewContext.jsx';
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useInterview } from '@/context/InterviewContext';
 
 const FEATURES = [
   {
@@ -28,13 +30,13 @@ const FEATURES = [
 ];
 
 export default function Home() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { state, reset } = useInterview();
   const hasSession = Boolean(state.setup);
 
   const startNew = () => {
     reset();
-    navigate('/setup');
+    router.push('/setup');
   };
 
   return (
@@ -55,7 +57,7 @@ export default function Home() {
             면접 연습 시작하기
           </button>
           {hasSession && (
-            <button className="btn ghost lg" onClick={() => navigate('/questions')}>
+            <button className="btn ghost lg" onClick={() => router.push('/questions')}>
               이어서 하기
             </button>
           )}
@@ -76,7 +78,7 @@ export default function Home() {
       </section>
 
       <p className="notice">
-        현재는 프론트엔드 MVP입니다. "AI 목업" 표시 기능은 화면 흐름만 동작하며, 실제 AI·음성
+        현재는 프론트엔드 MVP입니다. &ldquo;AI 목업&rdquo; 표시 기능은 화면 흐름만 동작하며, 실제 AI·음성
         기능은 추후 연결됩니다.
       </p>
     </div>

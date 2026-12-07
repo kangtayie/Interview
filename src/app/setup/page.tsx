@@ -1,6 +1,9 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useInterview } from '../context/InterviewContext.jsx';
+'use client';
+
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useInterview } from '@/context/InterviewContext';
+import type { InterviewSetup, InterviewType } from '@/types';
 
 const SAMPLE_RESUME = `저는 대학 시절 교내 앱 개발 동아리에서 팀장을 맡아 6명의 팀원과 함께 학식 메뉴 알림 서비스를 만들었습니다.
 초기에는 일정 관리가 되지 않아 마감이 계속 밀렸지만, 주 1회 스프린트 회의를 도입해 개발 속도를 2배 가까이 끌어올렸습니다.
@@ -10,15 +13,21 @@ const SAMPLE_RESUME = `저는 대학 시절 교내 앱 개발 동아리에서 �
 
 const MIN_RESUME_LENGTH = 50;
 
-export default function Setup() {
-  const navigate = useNavigate();
-  const { state, update } = useInterview();
-  const prev = state.setup;
+export default function SetupPage() {
+  const { state, ready } = useInterview();
+  // 저장된 입력값을 다 읽은 뒤에 폼을 그려야 이전 값이 채워진다
+  if (!ready) return null;
+  return <SetupForm prev={state.setup} />;
+}
+
+function SetupForm({ prev }: { prev: InterviewSetup | null }) {
+  const router = useRouter();
+  const { update } = useInterview();
 
   const [company, setCompany] = useState(prev?.company ?? '');
   const [role, setRole] = useState(prev?.role ?? '');
-  const [interviewType, setInterviewType] = useState(prev?.interviewType ?? 'mixed');
-  const [count, setCount] = useState(prev?.count ?? 5);
+  const [interviewType, setInterviewType] = useState<InterviewType>(prev?.interviewType ?? 'mixed');
+  const [count, setCount] = useState<number>(prev?.count ?? 5);
   const [resumeText, setResumeText] = useState(prev?.resumeText ?? '');
   const [fileName, setFileName] = useState(prev?.fileName ?? '');
   const [fileNotice, setFileNotice] = useState('');
@@ -26,7 +35,7 @@ export default function Setup() {
   const canSubmit =
     company.trim() && role.trim() && resumeText.trim().length >= MIN_RESUME_LENGTH;
 
-  const handleFile = (e) => {
+  const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
@@ -46,7 +55,7 @@ export default function Setup() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!canSubmit) return;
     update({
@@ -64,7 +73,7 @@ export default function Setup() {
       turns: [],
       result: null,
     });
-    navigate('/questions');
+    router.push('/questions');
   };
 
   return (
@@ -97,11 +106,13 @@ export default function Setup() {
         <div className="field">
           <span>면접 유형</span>
           <div className="segmented">
-            {[
-              ['mixed', '종합'],
-              ['personality', '인성 중심'],
-              ['role', '직무 중심'],
-            ].map(([value, label]) => (
+            {(
+              [
+                ['mixed', '종합'],
+                ['personality', '인성 중심'],
+                ['role', '직무 중심'],
+              ] as const
+            ).map(([value, label]) => (
               <button
                 type="button"
                 key={value}
@@ -123,7 +134,7 @@ export default function Setup() {
             min="3"
             max="10"
             value={count}
-            onChange={(e) => setCount(e.target.value)}
+            onChange={(e) => setCount(Number(e.target.value))}
           />
         </label>
       </div>
@@ -158,7 +169,7 @@ export default function Setup() {
       </div>
 
       <div className="actions">
-        <button type="button" className="btn ghost" onClick={() => navigate('/')}>
+        <button type="button" className="btn ghost" onClick={() => router.push('/')}>
           이전
         </button>
         <button type="submit" className="btn primary" disabled={!canSubmit}>

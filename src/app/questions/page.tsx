@@ -1,18 +1,31 @@
-import { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { useInterview } from '../context/InterviewContext.jsx';
-import { generateQuestions } from '../services/api.js';
+'use client';
 
-export default function Questions() {
-  const navigate = useNavigate();
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import Redirect from '@/components/Redirect';
+import { useInterview } from '@/context/InterviewContext';
+import { categoryClass } from '@/lib/category';
+import { generateQuestions } from '@/services/api';
+import type { Question } from '@/types';
+
+export default function QuestionsPage() {
+  const { state, ready } = useInterview();
+  if (!ready) return null;
+  if (!state.setup) return <Redirect to="/setup" />;
+  return <Questions />;
+}
+
+function Questions() {
+  const router = useRouter();
   const { state, update } = useInterview();
-  const { setup, questions, selected } = state;
+  const { questions, selected } = state;
+  const setup = state.setup!;
 
   const [loading, setLoading] = useState(questions.length === 0);
   const [customText, setCustomText] = useState('');
 
-  const load = () => {
-    setLoading(true);
+  // 질문을 받아 오고, 화면이 사라졌으면 결과를 버린다
+  const fetchQuestions = () => {
     let alive = true;
     generateQuestions(setup).then((qs) => {
       if (!alive) return;
@@ -24,23 +37,26 @@ export default function Questions() {
     };
   };
 
+  const load = () => {
+    setLoading(true);
+    fetchQuestions();
+  };
+
   useEffect(() => {
-    if (!setup || questions.length > 0) return;
-    return load();
+    if (questions.length > 0) return;
+    return fetchQuestions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!setup) return <Navigate to="/setup" replace />;
+  const isSelected = (id: string) => selected.some((q) => q.id === id);
 
-  const isSelected = (id) => selected.some((q) => q.id === id);
-
-  const toggle = (q) => {
+  const toggle = (q: Question) => {
     update({
       selected: isSelected(q.id) ? selected.filter((s) => s.id !== q.id) : [...selected, q],
     });
   };
 
-  const move = (index, dir) => {
+  const move = (index: number, dir: number) => {
     const next = [...selected];
     const target = index + dir;
     if (target < 0 || target >= next.length) return;
@@ -48,18 +64,18 @@ export default function Questions() {
     update({ selected: next });
   };
 
-  const addCustom = (e) => {
+  const addCustom = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const text = customText.trim();
     if (!text) return;
-    const q = { id: `custom-${Date.now()}`, category: '직접 추가', text, source: null };
+    const q: Question = { id: `custom-${Date.now()}`, category: '직접 추가', text, source: null };
     update({ questions: [...questions, q], selected: [...selected, q] });
     setCustomText('');
   };
 
   const start = () => {
     update({ turns: [], result: null });
-    navigate('/interview');
+    router.push('/interview');
   };
 
   if (loading) {
@@ -149,22 +165,11 @@ export default function Questions() {
           <button className="btn primary block" disabled={selected.length === 0} onClick={start}>
             면접 시작하기 →
           </button>
-          <button className="btn ghost block" onClick={() => navigate('/setup')}>
+          <button className="btn ghost block" onClick={() => router.push('/setup')}>
             정보 수정
           </button>
         </aside>
       </div>
     </div>
-  );
-}
-
-export function categoryClass(category) {
-  return (
-    {
-      '자소서 기반': 'resume',
-      직무: 'role',
-      인성: 'personality',
-      꼬리질문: 'follow',
-    }[category] ?? 'custom'
   );
 }

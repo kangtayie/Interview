@@ -1,16 +1,27 @@
-import { useEffect } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { useInterview } from '../context/InterviewContext.jsx';
-import { evaluateInterview } from '../services/api.js';
-import { categoryClass } from './Questions.jsx';
+'use client';
 
-export default function Result() {
-  const navigate = useNavigate();
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import Redirect from '@/components/Redirect';
+import { useInterview } from '@/context/InterviewContext';
+import { categoryClass } from '@/lib/category';
+import { evaluateInterview } from '@/services/api';
+
+export default function ResultPage() {
+  const { state, ready } = useInterview();
+  if (!ready) return null;
+  if (!state.setup || state.turns.length === 0) return <Redirect to="/questions" />;
+  return <Result />;
+}
+
+function Result() {
+  const router = useRouter();
   const { state, update, reset } = useInterview();
-  const { setup, turns, result } = state;
+  const { turns, result } = state;
+  const setup = state.setup!;
 
   useEffect(() => {
-    if (!setup || turns.length === 0 || result) return;
+    if (result) return;
     let alive = true;
     evaluateInterview({ setup, turns }).then((r) => {
       if (alive) update({ result: r });
@@ -20,8 +31,6 @@ export default function Result() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  if (!setup || turns.length === 0) return <Navigate to="/questions" replace />;
 
   if (!result) {
     return (
@@ -37,12 +46,12 @@ export default function Result() {
 
   const retry = () => {
     update({ turns: [], result: null });
-    navigate('/interview');
+    router.push('/interview');
   };
 
   const newInterview = () => {
     reset();
-    navigate('/setup');
+    router.push('/setup');
   };
 
   return (
@@ -93,7 +102,7 @@ export default function Result() {
               <blockquote>{t.answer || '(답변 없음)'}</blockquote>
               <p className="muted small">답변 시간 {t.durationSec}초</p>
               <div className="fb-cols">
-                {fb?.strengths.length > 0 && (
+                {fb && fb.strengths.length > 0 && (
                   <div className="fb good">
                     <h5>잘한 점</h5>
                     <ul>
@@ -103,7 +112,7 @@ export default function Result() {
                     </ul>
                   </div>
                 )}
-                {fb?.improvements.length > 0 && (
+                {fb && fb.improvements.length > 0 && (
                   <div className="fb improve">
                     <h5>개선할 점</h5>
                     <ul>
@@ -120,7 +129,7 @@ export default function Result() {
       </section>
 
       <div className="actions">
-        <button className="btn ghost" onClick={() => navigate('/questions')}>
+        <button className="btn ghost" onClick={() => router.push('/questions')}>
           질문 다시 고르기
         </button>
         <button className="btn ghost" onClick={retry}>
@@ -134,7 +143,7 @@ export default function Result() {
   );
 }
 
-function ScoreRing({ score }) {
+function ScoreRing({ score }: { score: number }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   return (

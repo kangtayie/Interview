@@ -1,9 +1,15 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import Interviewer from '../components/Interviewer.jsx';
-import { useInterview } from '../context/InterviewContext.jsx';
-import { getInterviewerResponse } from '../services/api.js';
-import { categoryClass } from './Questions.jsx';
+import { useRouter } from 'next/navigation';
+import Interviewer, { type InterviewerStatus } from '@/components/Interviewer';
+import Redirect from '@/components/Redirect';
+import { useInterview } from '@/context/InterviewContext';
+import { categoryClass } from '@/lib/category';
+import { getInterviewerResponse } from '@/services/api';
+import type { Question, Turn } from '@/types';
+
+type Phase = 'asking' | 'ready' | 'answering' | 'thinking' | 'ending';
 
 const RECOMMENDED_SEC = 90;
 
@@ -15,28 +21,35 @@ const RECOMMENDED_SEC = 90;
  * thinking  : 면접관이 답변을 듣고 반응/꼬리질문 생성 중 (API 호출)
  * ending    : 마지막 질문 종료
  */
-export default function Interview() {
-  const navigate = useNavigate();
-  const { state, update } = useInterview();
-  const { setup, selected } = state;
+export default function InterviewPage() {
+  const { state, ready } = useInterview();
+  if (!ready) return null;
+  if (!state.setup || state.selected.length === 0) return <Redirect to="/questions" />;
+  return <Interview />;
+}
 
-  const [queue, setQueue] = useState(() => selected.map((q) => ({ ...q, isFollowUp: false })));
+function Interview() {
+  const router = useRouter();
+  const { state, update } = useInterview();
+  const { selected } = state;
+  const setup = state.setup!;
+
+  const [queue, setQueue] = useState<Question[]>(() => selected.map((q) => ({ ...q, isFollowUp: false })));
   const [idx, setIdx] = useState(0);
-  const [phase, setPhase] = useState('asking');
+  const [phase, setPhase] = useState<Phase>('asking');
   const [typed, setTyped] = useState('');
   const [reaction, setReaction] = useState('');
   const [answer, setAnswer] = useState('');
   const [elapsed, setElapsed] = useState(0);
-  const [turns, setTurns] = useState([]);
-  const answerRef = useRef(null);
-  const logEndRef = useRef(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const answerRef = useRef<HTMLTextAreaElement>(null);
+  const logEndRef = useRef<HTMLDivElement>(null);
 
   const current = queue[idx];
 
   // 질문 타이핑 효과 (TODO(음성): TTS 재생으로 교체, 재생 완료 시 'ready')
   useEffect(() => {
     if (phase !== 'asking' || !current) return;
-    setTyped('');
     let i = 0;
     const timer = setInterval(() => {
       i += 1;
@@ -61,8 +74,6 @@ export default function Interview() {
     logEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [turns.length]);
 
-  if (!setup || selected.length === 0) return <Navigate to="/questions" replace />;
-
   const skipTyping = () => {
     if (phase !== 'asking') return;
     setTyped(current.text);
@@ -77,11 +88,11 @@ export default function Interview() {
 
   const finishAnswer = async () => {
     // TODO(음성): 녹음 종료 → STT 결과를 answer로 사용
-    const turn = {
+    const turn: Turn = {
       id: current.id,
       question: current.text,
       category: current.category,
-      isFollowUp: current.isFollowUp,
+      isFollowUp: Boolean(current.isFollowUp),
       answer: answer.trim(),
       durationSec: elapsed,
     };
@@ -100,10 +111,11 @@ export default function Interview() {
 
     let nextQueue = queue;
     if (res.followUp) {
-      const followUp = {
+      const followUp: Question = {
         id: `${current.id}-follow-${idx}`,
         category: '꼬리질문',
         text: res.followUp,
+        source: null,
         isFollowUp: true,
       };
       nextQueue = [...queue.slice(0, idx + 1), followUp, ...queue.slice(idx + 1)];
@@ -117,22 +129,23 @@ export default function Interview() {
       setReaction('수고하셨습니다. 이것으로 면접을 마치겠습니다.');
       setPhase('ending');
       update({ turns: nextTurns, result: null });
-      setTimeout(() => navigate('/result'), 1800);
+      setTimeout(() => router.push('/result'), 1800);
       return;
     }
 
     setReaction(res.reaction);
+    setTyped('');
     setIdx(idx + 1);
     setPhase('asking');
   };
 
   const quit = () => {
     if (window.confirm('면접을 중단할까요? 진행한 내용은 저장되지 않습니다.')) {
-      navigate('/questions');
+      router.push('/questions');
     }
   };
 
-  const interviewerStatus =
+  const interviewerStatus: InterviewerStatus =
     phase === 'asking'
       ? 'speaking'
       : phase === 'answering'

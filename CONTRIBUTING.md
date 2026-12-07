@@ -38,7 +38,6 @@
 - 푸터에 이슈 참조: `Closes #123`, `Resolves #321`, `Related to #100`
 - 하위 호환이 깨지면 푸터에 `BREAKING CHANGE:` + 마이그레이션 안내
 - **커밋 단위 = 작업(기능) 단위** — 파일 단위 금지, 너무 크거나 작지 않게
-- AI(Claude 등)가 만든 커밋은 푸터에 `Co-Authored-By: ...`를 남긴다
 
 **예시**:
 ```
@@ -47,7 +46,7 @@ fix(Interview): 한글 입력 중 Enter로 답변이 전송되는 버그 수정
 refactor(api): 질문 생성 목업 로직 분리
 style(Result): 점수 카드 간격 조정
 docs: README에 실행 방법 추가
-chore(deps): vite 업데이트
+chore(deps): next 업데이트
 ```
 
 ## 2. 이슈 발급
@@ -63,7 +62,7 @@ chore(deps): vite 업데이트
 | `## ✅ 체크리스트` | 실제로 할 일을 항목으로 |
 
 - **제목**은 접두사 없이 짧은 자연어. `fix:` 같은 접두사도, 함수·컴포넌트 이름도 쓰지 않는다.
-  - ✅ `작은 화면에서 답변 입력칸이 가려짐` / ❌ `fix: Interview.jsx textarea overflow`
+  - ✅ `작은 화면에서 답변 입력칸이 가려짐` / ❌ `fix: interview/page.tsx textarea overflow`
 - **라벨**은 타입 하나: `✨feat` · `🐛fix` · `🔥hotfix` · `♻️refactor` · `📝docs` · `🔧chore`
 - **담당자**는 본인. 아무도 안 맡은 이슈는 목록에서 묻힌다.
 
@@ -122,7 +121,7 @@ gh pr create --base main --title "fix: 한글 입력 중 답변 전송 막기" \
 
 **머지 전 필수**:
 - 불필요한 주석·`console.log`·디버깅 코드·미사용 코드 제거
-- `npm run build` 성공 확인
+- `npm run lint`·`npm run build` 성공 확인
 - **민감 자료 누출 없음**: API 키, `.env`, 실제 개인 자소서·실명이 diff에 없는지 확인
 - CI 실패(❌) 상태에서 머지 금지 — 로컬에서 같은 명령으로 재현 후 수정
 - 코드 리뷰 지적에는 전부 응답한다 (고침 / 안 고치는 이유 / 이슈 번호)
@@ -146,10 +145,11 @@ gh pr create --base main --title "fix: 한글 입력 중 답변 전송 막기" \
 
 ## 6. 파일·폴더 네이밍
 
-- React 컴포넌트·페이지 파일: **PascalCase** (`Interviewer.jsx`, `Setup.jsx`)
-- Hook 파일: **camelCase** + `use` 접두사 (`useTimer.js`)
-- 유틸/서비스 파일: **camelCase** (`api.js`, `formatDate.js`)
-- 폴더명: 소문자 (`src/components/`, `src/pages/`, `src/services/`)
+- React 컴포넌트 파일: **PascalCase** (`Interviewer.tsx`, `StepIndicator.tsx`)
+- 화면(경로): Next.js 규칙대로 `src/app/{경로}/page.tsx` — 폴더명이 곧 URL (소문자, 여러 단어는 kebab-case)
+- Hook 파일: **camelCase** + `use` 접두사 (`useTimer.ts`)
+- 유틸/서비스 파일: **camelCase** (`api.ts`, `formatDate.ts`)
+- 폴더명: 소문자 (`src/app/`, `src/components/`, `src/services/`, `src/lib/`)
 - 기존 파일 옆에 새 파일을 만들 땐 주변 파일의 스타일을 따른다
 
 ---
