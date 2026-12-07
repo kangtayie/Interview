@@ -70,7 +70,7 @@ git push -u origin 7-feat/작업내용
 | `/setup` | 지원 직무·자소서 입력 → 질문 3개 생성 | 질문은 서버 `POST /api/questions` (테스트 모드), PDF(3MB까지)·txt·md 업로드 가능, PDF는 `gpt-6-sol`이 읽고 질문 생성 (#22) |
 | `/check` | 장비 점검 | 뼈대만 (카메라 #3, 마이크 미터 #18) |
 | `/interview` | 질문 3개 × (본 질문 → 답변 → 꼬리질문 → 답변) | 꼬리질문은 화면 임시 목업(#8), 음성 대신 텍스트 입력(#11·#15) |
-| `/review` | 질문별 답변 다시 보기 | 답변 글만 표시, 영상 #14·지표 #16·피드백 #13 자리만 |
+| `/review` | 질문별 답변 다시 보기 | 답변 글과 영상(재생·내 컴퓨터에 저장), 지표 #16·피드백 #13 자리만 |
 | `/history` | 지난 면접 목록 | 뼈대만 (#10·#20) |
 
 ## 구조
@@ -97,8 +97,8 @@ src/
 - **꼬리질문** — `services/api.ts` `getFollowUp()` (`TODO(#8)`)
 - **자소서 PDF** — `app/setup/page.tsx` `handleFile()` (`TODO(#21)`)
 - **카메라·마이크** — `app/check/page.tsx` (`TODO(#3)`, `TODO(#18)`)
-- **음성·녹화** — `app/interview/page.tsx` (`TODO(#11)` 질문 읽기, `TODO(#14·#15)` 녹화·받아쓰기)
-- **다시 보기** — `app/review/page.tsx` (`TODO(#13)` 피드백, `TODO(#14)` 영상, `TODO(#16)` 지표)
+- **음성·녹화** — `app/interview/page.tsx` (녹화 `hooks/useAnswerRecorder.ts`, 영상 저장 `lib/historyStore.ts`)
+- **다시 보기** — `app/review/page.tsx` (`TODO(#13)` 피드백, `TODO(#16)` 지표. 영상은 `components/AnswerVideo.tsx`)
 
 > ⚠️ API 키는 클라이언트 코드나 `NEXT_PUBLIC_` 접두사 환경변수에 넣지 마세요. 브라우저에 그대로 노출됩니다.
 > 키는 로컬은 `.env.local`, 배포는 Vercel 환경변수에 두고, 서버 코드(`/api/*` 라우트)에서만 읽으세요.

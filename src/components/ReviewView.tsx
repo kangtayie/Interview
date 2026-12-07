@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import AnswerVideo from '@/components/AnswerVideo';
 import { useInterview } from '@/context/InterviewContext';
 import type { Answer, InterviewSession } from '@/types';
 
@@ -10,7 +11,7 @@ import type { Answer, InterviewSession } from '@/types';
  * 방금 끝낸 면접(/review)과 지난 면접(/history/[id])이 같이 쓴다.
  *
  * 지금은 받아쓴 글(현재는 직접 입력한 답변)만 채워져 있다.
- * - #14 답변 영상 녹화 → 영상 자리
+ * - #14 답변 영상: 이 브라우저(IndexedDB)에서 재생하고, 원하는 영상만 내 컴퓨터에 저장
  * - #16 말하기 지표 → 지표 자리
  * - #13 피드백 → 피드백 자리
  * - #19 다시 보기 화면 완성
@@ -24,6 +25,13 @@ export const formatDate = (iso: string) =>
     hour: '2-digit',
     minute: '2-digit',
   });
+
+/** 내려받을 파일 이름: 면접_직무_날짜_Q1_답변 (파일 이름에 못 쓰는 글자는 뺀다) */
+function videoFileName(session: InterviewSession, n: number, part: 'main' | 'follow') {
+  const date = session.createdAt.slice(0, 10);
+  const role = session.role.replace(/[\\/:*?"<>|\s]+/g, '_');
+  return `면접_${role}_${date}_Q${n}_${part === 'main' ? '답변' : '꼬리질문답변'}`;
+}
 
 export default function ReviewView({ session }: { session: InterviewSession }) {
   const router = useRouter();
@@ -51,10 +59,12 @@ export default function ReviewView({ session }: { session: InterviewSession }) {
           </header>
           <h4>{turn.question.text}</h4>
 
-          {/* TODO(#14): 답변 영상 */}
-          <div className="placeholder">답변 영상 (준비 중)</div>
-
           <h5>내 답변 · {seconds(turn.answer)}초</h5>
+          <AnswerVideo
+            key={`${selected}-main`}
+            videoKey={turn.answer?.videoKey ?? null}
+            fileName={videoFileName(session, selected + 1, 'main')}
+          />
           <blockquote>{turn.answer?.transcript || '(답변 없음)'}</blockquote>
 
           {turn.followUp && (
@@ -62,6 +72,13 @@ export default function ReviewView({ session }: { session: InterviewSession }) {
               <h5>
                 <span className="chip follow">꼬리질문</span> {turn.followUp.question}
               </h5>
+              {turn.followUp.answer && (
+                <AnswerVideo
+                  key={`${selected}-follow`}
+                  videoKey={turn.followUp.answer.videoKey}
+                  fileName={videoFileName(session, selected + 1, 'follow')}
+                />
+              )}
               <blockquote>{turn.followUp.answer?.transcript || '(답변 없음)'}</blockquote>
             </>
           )}
