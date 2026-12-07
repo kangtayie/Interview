@@ -113,9 +113,9 @@
 | 신규 N1 | Vite → Next.js + TypeScript 전환, ESLint 설정 | F0 | Urgent | 기존 화면이 Next.js에서 동작, `lint` 통과 | ⬜ |
 | 2 | 면접 세션 데이터 타입 정의 (공통 계약) | F0 | Urgent | `types.ts`에 공통 타입과 API 요청·응답 모양 확정 | ✅ `schemas.ts`·`types.ts` |
 | 3 | 카메라·마이크 권한 요청과 미리보기 | F2 | High | 권한 허용 후 내 얼굴 미리보기 | ⬜ |
-| 4 | 테스트 모드 스위치와 가짜 데이터 | F0 | High | `AI_MODE=mock`이면 API 키 없이 끝까지 동작 | 🟡 목업만 있고 스위치 없음 |
+| 4 | 테스트 모드 스위치와 가짜 데이터 | F0 | High | `AI_MODE=mock`이면 API 키 없이 끝까지 동작 | ✅ `server/aiMode.ts`·`server/mock.ts` |
 | 5 | 화면 5개 경로와 공통 레이아웃 | F0 | High | 5개 경로 이동 가능, 진행 단계 표시 | 🟡 구성이 다름 |
-| 6 | `POST /api/questions` (테스트 모드) | F4 | Urgent | 타입대로 질문 5개 반환(mock) | 🟡 프론트 함수만 |
+| 6 | `POST /api/questions` (테스트 모드) | F4 | Urgent | 타입대로 질문 5개 반환(mock) | ✅ |
 | 신규 N2 | Vercel 연결과 미리보기 배포 | F0 | High | PR마다 미리보기 URL 생성 | ⬜ |
 
 ### M1. 핵심 흐름 (키 없이 끝까지)

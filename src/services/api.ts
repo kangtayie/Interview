@@ -1,40 +1,53 @@
 /**
- * API 레이어 (현재는 전부 목업)
+ * 화면이 서버와 이야기하는 창구.
  *
- * 화면 컴포넌트는 이 파일의 함수만 호출합니다.
- * 나중에 백엔드/LLM을 붙일 때는 각 함수 안쪽만 실제 fetch 호출로 바꾸면 되고,
- * 함수 이름·입력·반환 형태는 그대로 유지하세요.
+ * 화면 컴포넌트는 이 파일의 함수만 호출한다.
+ * - generateQuestions: 서버 `POST /api/questions`를 부른다.
+ * - getInterviewerResponse / evaluateInterview: 아직 화면 안의 임시 목업이다.
+ *   꼬리질문(#8)·피드백(#13) API가 생기면 같은 방식으로 서버 호출로 바꾼다.
  *
- * ⚠️ API 키는 절대 프론트엔드에 두지 마세요. 키는 백엔드(또는 서버리스 함수)에 두고,
- *    프론트는 우리 백엔드 엔드포인트만 호출하는 구조로 가야 합니다.
+ * ⚠️ API 키는 절대 화면 코드에 두지 않는다. 키는 서버(`src/server`, `/api/*`)에서만 읽는다.
  */
 
+import { ApiErrorSchema, QuestionsResponseSchema } from '@/schemas';
 import type {
   EvaluationResult,
   FeedbackItem,
   InterviewSetup,
   InterviewerResponse,
   Question,
+  QuestionsRequest,
   Turn,
 } from '@/types';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
-const ROLE_QUESTIONS = [
-  '{role} 직무에 필요한 핵심 역량이 무엇이라고 생각하고, 본인은 그 역량을 어떻게 갖췄나요?',
-  '최근에 {role} 관련해서 새롭게 공부한 것이 있다면 설명해 주세요.',
-  '{company}의 서비스 중 하나를 골라, 본인이라면 어떻게 개선하겠습니까?',
-  '{role}로서 입사 후 3년 안에 이루고 싶은 목표는 무엇인가요?',
-];
+/** 서버가 돌려준 에러 문구를 담는다. 화면은 message를 그대로 보여 주면 된다 */
+export class ApiRequestError extends Error {}
 
-const PERSONALITY_QUESTIONS = [
-  '간단하게 1분 자기소개 부탁드립니다.',
-  '{company}에 지원한 이유는 무엇인가요?',
-  '팀원과 의견이 충돌했던 경험과, 그것을 어떻게 해결했는지 말씀해 주세요.',
-  '본인의 가장 큰 단점은 무엇이고, 그것을 보완하기 위해 어떤 노력을 하고 있나요?',
-  '실패했던 경험과 그로부터 배운 점을 이야기해 주세요.',
-];
+const NETWORK_ERROR_MESSAGE = '서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+/** 서버 API를 부르고, 실패하면 사용자에게 보여 줄 문구로 ApiRequestError를 던진다 */
+async function postJson(url: string, body: unknown): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiRequestError(NETWORK_ERROR_MESSAGE);
+  }
+
+  const data: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const parsed = ApiErrorSchema.safeParse(data);
+    throw new ApiRequestError(parsed.success ? parsed.data.error.message : NETWORK_ERROR_MESSAGE);
+  }
+  return data;
+}
 
 const FOLLOW_UPS = [
   '방금 말씀하신 부분에서, 본인이 직접 맡았던 역할을 더 구체적으로 설명해 주시겠어요?',
@@ -45,60 +58,32 @@ const FOLLOW_UPS = [
 
 const REACTIONS = ['네, 잘 들었습니다.', '알겠습니다.', '네, 감사합니다.', '좋습니다.'];
 
-function fill(template: string, { company, role }: Pick<InterviewSetup, 'company' | 'role'>) {
-  return template
-    .replaceAll('{company}', company || '저희 회사')
-    .replaceAll('{role}', role || '해당');
-}
-
-/** 자소서에서 질문 근거로 쓸 만한 문장을 뽑는다 (목업용 단순 규칙) */
-function extractSentences(text: string): string[] {
-  return text
-    .split(/(?<=[.!?。])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 20 && s.length <= 140);
-}
-
 /**
- * 자소서 기반 질문 후보 생성
- * TODO(API): POST /api/questions  { company, role, interviewType, resumeText, count }
- *            → LLM이 자소서를 분석해 질문 후보 + 근거 문장 + 추천 여부를 반환
+ * 자소서 기반 면접 질문 5개 (POST /api/questions)
  *
+ * 지금 화면은 예전 질문 모양(분류·추천 표시)을 쓰므로 여기서 맞춰 바꿔 준다.
+ * 화면 구성 변경(#5) 때 이 변환은 없앤다.
+ *
+ * @returns questions: 질문 5개, notice: 화면에 보여 줄 안내(없으면 null)
  */
-export async function generateQuestions(setup: InterviewSetup): Promise<Question[]> {
-  await delay(1400);
+export async function generateQuestions(
+  setup: InterviewSetup,
+): Promise<{ questions: Question[]; notice: string | null }> {
+  const request: QuestionsRequest = {
+    role: setup.role,
+    resume: { kind: 'text', text: setup.resumeText },
+  };
+  const parsed = QuestionsResponseSchema.safeParse(await postJson('/api/questions', request));
+  if (!parsed.success) throw new ApiRequestError(NETWORK_ERROR_MESSAGE);
 
-  const { interviewType, resumeText, count } = setup;
-  const sentences = extractSentences(resumeText || '');
-
-  const resumeQs: Question[] = sentences.slice(0, 4).map((s, i) => ({
-    id: `resume-${i}`,
-    category: '자소서 기반',
-    text: `자기소개서에 "${s.length > 50 ? s.slice(0, 50) + '…' : s}"라고 쓰셨는데, 구체적으로 어떤 상황이었는지 설명해 주시겠어요?`,
-    source: s,
+  const questions: Question[] = parsed.data.questions.map((q) => ({
+    id: q.id,
+    category: q.source ? '자소서 기반' : '직무',
+    text: q.text,
+    source: q.source,
+    recommended: true,
   }));
-
-  const roleQs: Question[] = ROLE_QUESTIONS.map((t, i) => ({
-    id: `role-${i}`,
-    category: '직무',
-    text: fill(t, setup),
-    source: null,
-  }));
-
-  const personalityQs: Question[] = PERSONALITY_QUESTIONS.map((t, i) => ({
-    id: `personality-${i}`,
-    category: '인성',
-    text: fill(t, setup),
-    source: null,
-  }));
-
-  let pool: Question[];
-  if (interviewType === 'personality') pool = [...resumeQs, ...personalityQs, ...roleQs.slice(0, 1)];
-  else if (interviewType === 'role') pool = [...resumeQs, ...roleQs, ...personalityQs.slice(0, 2)];
-  else pool = [...personalityQs.slice(0, 2), ...resumeQs, ...roleQs, ...personalityQs.slice(2)];
-
-  // 앞에서부터 count개를 'AI 추천'으로 표시
-  return pool.map((q, i) => ({ ...q, recommended: i < count }));
+  return { questions, notice: parsed.data.meta.notice };
 }
 
 /**
