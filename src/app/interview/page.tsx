@@ -7,9 +7,11 @@ import Interviewer, { type InterviewerStatus } from '@/components/Interviewer';
 import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
 import { useMedia } from '@/context/MediaContext';
+import { useAnswerRecorder } from '@/hooks/useAnswerRecorder';
 import { useInterviewerVoice, VOICE_ENGINE_LABELS } from '@/hooks/useInterviewerVoice';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 import { playGo, playTick } from '@/lib/beep';
+import { isQuotaError, requestPersistentStorage, saveVideo, videoKeyFor } from '@/lib/historyStore';
 import { ANSWER_TIME_MS } from '@/schemas';
 import { getFollowUp } from '@/services/api';
 import type { Answer, InterviewSession } from '@/types';
@@ -22,7 +24,7 @@ import type { Answer, InterviewSession } from '@/types';
  * 진행 단계
  * asking    : 면접관이 질문을 소리 내어 읽는 중 (AI 음성 → 브라우저 음성 → 글만, #11·#33)
  * ready     : 질문 끝, 3초 세고 저절로 답변 시작 (버튼을 누르면 바로 시작)
- * answering : 답변 중 (받아쓰기, 직접 고치거나 입력도 가능. TODO(#14): 녹화)
+ * answering : 답변 중 (받아쓰기, 직접 고치거나 입력도 가능. 영상은 녹화해 이 브라우저에만 저장, #14)
  * thinking  : 꼬리질문을 받아 오는 중 (POST /api/follow-up, #8·#17)
  * ending    : 마지막 질문 끝
  */
@@ -36,6 +38,14 @@ const COUNTDOWN_SEC = 3;
 const REACTIONS = ['알겠습니다.', '네, 다음 질문입니다.', '네.'];
 /** 압박형 꼬리질문 앞에 붙이는 말. 칭찬·맞장구 없이 바로 짚는다 */
 const FOLLOW_REACTIONS = ['잠깐만요.', '그 부분 짚고 넘어가겠습니다.', '음, 그런데요.'];
+
+/** promise가 끝나기를 기다리되, 최소 minMs는 머물고 최대 maxMs가 지나면 그냥 넘어간다 */
+async function settleBetween(promise: Promise<unknown>, minMs: number, maxMs: number) {
+  const started = Date.now();
+  await Promise.race([promise, new Promise((r) => setTimeout(r, maxMs))]);
+  const left = minMs - (Date.now() - started);
+  if (left > 0) await new Promise((r) => setTimeout(r, left));
+}
 
 /** 새로고침해도 이어서 할 수 있게, 아직 답하지 않은 첫 자리를 찾는다 */
 function findResumePoint(session: InterviewSession): { index: number; part: Part } | null {
@@ -89,6 +99,7 @@ function Interview({
   const answerTextRef = useRef('');
   const speech = useSpeechRecognition();
   const { voice, engine: voiceEngine } = useInterviewerVoice();
+  const recorder = useAnswerRecorder();
   /** 질문 앞에 붙여 읽을 맞장구 ("네, 잘 들었습니다.") */
   const spokenPrefixRef = useRef('');
   const [notice, setNotice] = useState<string | null>(null);
@@ -135,6 +146,11 @@ function Interview({
     };
   }, [phase, questionText, voice, part]);
 
+  // 영상을 저장하기 전에, 공간이 부족해도 브라우저가 먼저 지우지 않게 요청해 둔다
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
+
   // 답변 시간
   useEffect(() => {
     if (phase !== 'answering') return;
@@ -159,8 +175,8 @@ function Interview({
   };
 
   const startAnswer = () => {
-    // TODO(#14): 장비 점검에서 받은 stream으로 녹화 시작
     playGo();
+    recorder.start(stream);
     changeAnswerText('');
     setPhase('answering');
     if (speech.supported) {
@@ -213,14 +229,14 @@ function Interview({
   const finishAnswer = async () => {
     if (saving) return;
     setSaving(true);
-    // 마지막으로 말한 문장까지 확정되기를 기다린다
-    const segments = await speech.stop();
-    // TODO(#14): 영상 키를 채운다
+    // 마지막으로 말한 문장까지 확정되기를 기다리고, 녹화를 멈춰 영상을 받는다
+    const [segments, blob] = await Promise.all([speech.stop(), recorder.stop()]);
+    const videoKey = blob ? await storeVideo(blob) : null;
     const answer: Answer = {
       transcript: answerTextRef.current.trim(),
       segments,
       durationMs: elapsed * 1000,
-      videoKey: null,
+      videoKey,
     };
     changeAnswerText('');
     setElapsed(0);
@@ -249,17 +265,39 @@ function Interview({
       setReaction(closing);
       setPhase('ending');
       // 마무리 인사를 읽은 뒤 넘어간다. 소리가 늦어도 최대 8초 뒤에는 넘어간다
-      const started = Date.now();
-      await Promise.race([voice.speak(closing).catch(() => undefined), new Promise((r) => setTimeout(r, 8000))]);
-      setTimeout(() => router.push('/review'), Math.max(0, 1800 - (Date.now() - started)));
+      await settleBetween(voice.speak(closing).catch(() => undefined), 1800, 8000);
+      router.push('/review');
       return;
     }
     ask(index + 1, 'main');
   };
 
+  /** 답변 영상을 이 브라우저에 저장하고 키를 돌려준다. 실패하면 안내하고 null (면접은 계속한다) */
+  const storeVideo = async (blob: Blob): Promise<string | null> => {
+    const key = videoKeyFor(session!.id, turn.question.id, part);
+    try {
+      await saveVideo({
+        key,
+        sessionId: session!.id,
+        blob,
+        mimeType: blob.type,
+        createdAt: new Date().toISOString(),
+      });
+      return key;
+    } catch (err) {
+      setNotice(
+        isQuotaError(err)
+          ? '저장 공간이 부족해 이 답변 영상은 저장하지 못했어요. 지난 면접 영상을 지우면 다시 저장할 수 있어요.'
+          : '이 답변 영상은 저장하지 못했어요. 답변 글은 그대로 남아요.',
+      );
+      return null;
+    }
+  };
+
   const quit = () => {
     if (window.confirm('면접을 중단할까요? 지금까지 답한 내용은 남아 있어요.')) {
       void speech.stop();
+      void recorder.stop();
       voice.cancel();
       stopMedia();
       router.push('/');
@@ -332,7 +370,8 @@ function Interview({
             {phase === 'answering' && (
               <>
                 <div className="rec-row">
-                  <span className="rec-dot" /> {speech.listening ? '듣는 중' : '답변 중'}
+                  <span className="rec-dot" />{' '}
+                  {recorder.recording ? (speech.listening ? '녹화·받아쓰기 중' : '녹화 중') : speech.listening ? '듣는 중' : '답변 중'}
                   <span className={overTime ? 'timer over' : 'timer'}>
                     {mm}:{ss}
                   </span>
@@ -370,9 +409,15 @@ function Interview({
                     {speech.error}
                   </p>
                 )}
+                {recorder.error && (
+                  <p className="speech-error" role="alert">
+                    {recorder.error}
+                  </p>
+                )}
                 {speech.supported && !speech.error && (
                   <p className="speech-notice">
-                    받아쓰기를 위해 Chrome이 목소리를 Google 서버로 보내 글로 바꿔요. 영상은 보내지 않아요.
+                    받아쓰기를 위해 Chrome이 목소리를 Google 서버로 보내 글로 바꿔요. 영상은 서버로 보내지 않고 이
+                    브라우저에만 저장해요.
                   </p>
                 )}
                 <button className="btn primary block" onClick={finishAnswer} disabled={saving}>

@@ -494,3 +494,10 @@ input[type='range'] { accent-color: var(--primary); }
 .voice-chip { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #f1f2f6; color: var(--muted); vertical-align: middle; }
 .voice-chip.realtime { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
 .voice-chip.browser { background: var(--green-soft); color: var(--green); }
+
+/* 답변 영상 (#14) */
+.answer-video { margin: 8px 0 14px; }
+.answer-video video { display: block; width: 100%; max-height: 360px; border-radius: 12px; background: #000; }
+.answer-video audio { display: block; width: 100%; }
+.answer-video-bar a.btn { text-decoration: none; }
+.answer-video-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
