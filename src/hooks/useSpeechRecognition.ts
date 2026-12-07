@@ -53,13 +53,34 @@ function getRecognizer(): RecognizerConstructor | null {
 
 /** 멈춘 뒤 마지막 확정 결과를 기다리는 최대 시간 */
 const STOP_TIMEOUT_MS = 1500;
+/** 'network' 오류는 잠깐 끊긴 경우가 많아 이만큼 다시 붙어 본다. 결과를 하나라도 받으면 횟수를 처음부터 센다 */
+const NETWORK_RETRIES = 3;
+/** 다시 붙기 전에 기다리는 시간. 시도마다 늘린다 (1초, 2초, 3초) */
+const NETWORK_RETRY_MS = 1000;
+
+/**
+ * Chrome 말고 Chromium 기반 브라우저(웨일·브레이브·아크·오페라 등)는 같은 API가 있어도
+ * Google 음성 서버를 쓰지 못해 'network' 오류만 낸다. Edge는 자체 서버로 받아쓴다.
+ */
+function isGoogleChromeOrEdge(): boolean {
+  if (typeof navigator === 'undefined') return true;
+  const ua = navigator.userAgent;
+  if ((navigator as unknown as { brave?: unknown }).brave) return false;
+  if (/Edg\//.test(ua)) return true;
+  return /Chrome\//.test(ua) && !/(Whale|OPR|SamsungBrowser|YaBrowser|Vivaldi|Arc)\//.test(ua);
+}
+
+function networkMessage(): string {
+  return isGoogleChromeOrEdge()
+    ? '받아쓰기 서버에 연결하지 못해 멈췄어요. 인터넷 연결이나 VPN·회사망 차단을 확인해 주세요. 이번 답변은 직접 입력하고, 다음 답변에서 다시 받아 적어요.'
+    : '이 브라우저는 받아쓰기 서버를 쓸 수 없어요. Chrome에서 열면 말한 내용을 받아 적어요. 지금은 답변을 직접 입력해 주세요.';
+}
 
 /** 인식을 이어 갈 수 없는 오류의 안내 문구. 목록에 없는 오류(no-speech 등)는 다시 켜서 이어 간다. */
 const FATAL_ERRORS: Record<string, string> = {
   'not-allowed': '마이크 권한이 없어 받아쓰기를 할 수 없어요. 답변을 직접 입력해 주세요.',
   'service-not-allowed': '이 브라우저에서 받아쓰기를 쓸 수 없어요. 답변을 직접 입력해 주세요.',
   'audio-capture': '마이크를 찾지 못해 받아쓰기를 멈췄어요. 답변을 직접 입력해 주세요.',
-  network: '인터넷 연결이 끊겨 받아쓰기를 멈췄어요. 답변을 직접 입력해 주세요.',
   'language-not-supported': '한국어 받아쓰기를 쓸 수 없어요. 답변을 직접 입력해 주세요.',
 };
 
@@ -89,6 +110,10 @@ export function useSpeechRecognition(): SpeechRecognitionControls {
   const segmentsRef = useRef<TranscriptSegment[]>([]);
   const onFinalRef = useRef<(text: string) => void>(() => {});
   const onStoppedRef = useRef<(() => void) | null>(null);
+  /** 이어서 난 'network' 오류 횟수 */
+  const networkFailsRef = useRef(0);
+  /** 'network' 오류 뒤 다시 켜기를 기다리는 타이머 */
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const elapsedMs = () => Math.max(0, Math.round(performance.now() - startedAtRef.current));
 
@@ -105,6 +130,7 @@ export function useSpeechRecognition(): SpeechRecognitionControls {
     const firstHeard = new Map<number, number>();
 
     recognizer.onresult = (e) => {
+      networkFailsRef.current = 0; // 서버와 다시 이어졌다
       let pending = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const result = e.results[i];
@@ -124,6 +150,14 @@ export function useSpeechRecognition(): SpeechRecognitionControls {
     };
 
     recognizer.onerror = (e) => {
+      if (e.error === 'network') {
+        networkFailsRef.current += 1;
+        // 잠깐 끊긴 것일 수 있으니 onend에서 조금 기다렸다 다시 켠다
+        if (networkFailsRef.current <= NETWORK_RETRIES) return;
+        wantedRef.current = false;
+        setError(networkMessage());
+        return;
+      }
       const message = FATAL_ERRORS[e.error];
       if (!message) return; // no-speech·aborted 등은 onend에서 다시 켠다
       wantedRef.current = false;
@@ -142,11 +176,18 @@ export function useSpeechRecognition(): SpeechRecognitionControls {
       setInterim('');
       if (wantedRef.current) {
         firstHeard.clear();
-        try {
-          recognizer.start();
-        } catch {
-          fail();
-        }
+        const restart = () => {
+          retryTimerRef.current = null;
+          if (recognizerRef.current !== recognizer || !wantedRef.current) return;
+          try {
+            recognizer.start();
+          } catch {
+            fail();
+          }
+        };
+        const fails = networkFailsRef.current;
+        if (fails > 0) retryTimerRef.current = setTimeout(restart, NETWORK_RETRY_MS * fails);
+        else restart();
         return;
       }
       recognizerRef.current = null;
@@ -166,10 +207,13 @@ export function useSpeechRecognition(): SpeechRecognitionControls {
   const start = useCallback(
     (onFinal: (text: string) => void) => {
       if (!getRecognizer()) return;
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
       recognizerRef.current?.abort();
       recognizerRef.current = null;
       onFinalRef.current = onFinal;
       segmentsRef.current = [];
+      networkFailsRef.current = 0;
       startedAtRef.current = performance.now();
       wantedRef.current = true;
       setError(null);
@@ -184,6 +228,15 @@ export function useSpeechRecognition(): SpeechRecognitionControls {
     wantedRef.current = false;
     const recognizer = recognizerRef.current;
     if (!recognizer) return Promise.resolve([...segmentsRef.current]);
+    if (retryTimerRef.current) {
+      // 다시 붙기를 기다리던 중이면 인식기는 이미 멈춰 있다
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+      recognizerRef.current = null;
+      setListening(false);
+      setInterim('');
+      return Promise.resolve([...segmentsRef.current]);
+    }
 
     return new Promise<TranscriptSegment[]>((resolve) => {
       const done = () => {
@@ -208,6 +261,7 @@ export function useSpeechRecognition(): SpeechRecognitionControls {
   useEffect(
     () => () => {
       wantedRef.current = false;
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       recognizerRef.current?.abort();
       recognizerRef.current = null;
     },
