@@ -7,6 +7,7 @@ import Interviewer, { type InterviewerStatus } from '@/components/Interviewer';
 import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
 import { useMedia } from '@/context/MediaContext';
+import { useInterviewerVoice, VOICE_ENGINE_LABELS } from '@/hooks/useInterviewerVoice';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 import { ANSWER_TIME_MS } from '@/schemas';
 import { getFollowUp } from '@/services/api';
@@ -18,7 +19,7 @@ import type { Answer, InterviewSession } from '@/types';
  * 질문마다: 본 질문 → 답변 → 꼬리질문 → 답변, 이것을 질문 5개 동안 반복한다.
  *
  * 진행 단계
- * asking    : 면접관이 질문 중 (지금은 타이핑 효과. TODO(#11): 음성으로 읽기)
+ * asking    : 면접관이 질문을 소리 내어 읽는 중 (AI 음성 → 브라우저 음성 → 글만, #11·#33)
  * ready     : 질문 끝, 답변 시작 대기 (TODO(#12): 준비 30초 타이머)
  * answering : 답변 중 (받아쓰기, 직접 고치거나 입력도 가능. TODO(#14): 녹화)
  * thinking  : 꼬리질문을 받아 오는 중 (POST /api/follow-up, #8·#17)
@@ -80,26 +81,52 @@ function Interview({
   // 받아쓴 문장을 이어 붙이고, 답변 완료 때 최신 글을 읽기 위해 ref에도 둔다
   const answerTextRef = useRef('');
   const speech = useSpeechRecognition();
+  const { voice, engine: voiceEngine } = useInterviewerVoice();
+  /** 질문 앞에 붙여 읽을 맞장구 ("네, 잘 들었습니다.") */
+  const spokenPrefixRef = useRef('');
   const [notice, setNotice] = useState<string | null>(null);
   const logEndRef = useRef<HTMLDivElement>(null);
 
   const turn = turns[index];
   const questionText = part === 'main' ? turn.question.text : (turn.followUp?.question ?? '');
 
-  // 질문 타이핑 효과 (TODO(#11): 음성으로 읽고, 다 읽으면 'ready')
+  // 질문을 소리 내어 읽으며 글자를 띄운다. 읽기와 글자가 모두 끝나면 'ready' (#11)
+  // 화면을 떠나거나 말풍선을 눌러 건너뛰면 정리 함수가 읽기를 멈춘다
   useEffect(() => {
     if (phase !== 'asking' || !questionText) return;
+    let cancelled = false;
+    let typedDone = false;
+    let spokenDone = false;
+    const maybeReady = () => {
+      if (!cancelled && typedDone && spokenDone) setPhase('ready');
+    };
+
     let i = 0;
     const timer = setInterval(() => {
       i += 1;
       setTyped(questionText.slice(0, i));
       if (i >= questionText.length) {
         clearInterval(timer);
-        setPhase('ready');
+        typedDone = true;
+        maybeReady();
       }
-    }, 30);
-    return () => clearInterval(timer);
-  }, [phase, questionText]);
+    }, 40);
+
+    const prefix = spokenPrefixRef.current;
+    void voice
+      .speak(prefix ? `${prefix} ${questionText}` : questionText)
+      .catch(() => undefined)
+      .finally(() => {
+        spokenDone = true;
+        maybeReady();
+      });
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      voice.cancel();
+    };
+  }, [phase, questionText, voice]);
 
   // 답변 시간
   useEffect(() => {
@@ -140,7 +167,9 @@ function Interview({
 
   /** 다음 질문을 읽기 시작 */
   const ask = (nextIndex: number, nextPart: Part) => {
-    setReaction(REACTIONS[(nextIndex + (nextPart === 'follow' ? 1 : 0)) % REACTIONS.length]);
+    const reactionText = REACTIONS[(nextIndex + (nextPart === 'follow' ? 1 : 0)) % REACTIONS.length];
+    spokenPrefixRef.current = reactionText;
+    setReaction(reactionText);
     setTyped('');
     setIndex(nextIndex);
     setPart(nextPart);
@@ -182,9 +211,13 @@ function Interview({
     if (index + 1 >= turns.length) {
       stopMedia(); // 답변이 다 끝났으니 바로 카메라를 끈다
       completeSession();
-      setReaction('수고하셨습니다. 이것으로 면접을 마치겠습니다.');
+      const closing = '수고하셨습니다. 이것으로 면접을 마치겠습니다.';
+      setReaction(closing);
       setPhase('ending');
-      setTimeout(() => router.push('/review'), 1800);
+      // 마무리 인사를 읽은 뒤 넘어간다. 소리가 늦어도 최대 8초 뒤에는 넘어간다
+      const started = Date.now();
+      await Promise.race([voice.speak(closing).catch(() => undefined), new Promise((r) => setTimeout(r, 8000))]);
+      setTimeout(() => router.push('/review'), Math.max(0, 1800 - (Date.now() - started)));
       return;
     }
     ask(index + 1, 'main');
@@ -193,6 +226,7 @@ function Interview({
   const quit = () => {
     if (window.confirm('면접을 중단할까요? 지금까지 답한 내용은 남아 있어요.')) {
       void speech.stop();
+      voice.cancel();
       stopMedia();
       router.push('/');
     }
@@ -217,6 +251,7 @@ function Interview({
         <div className="progress-text">
           질문 <b>{index + 1}</b> / {turns.length}
           <span className="muted small"> · {session!.role}</span>
+          <span className={`voice-chip ${voiceEngine}`}>{VOICE_ENGINE_LABELS[voiceEngine]}</span>
         </div>
         <div className="progress-bar">
           <div style={{ width: `${(answeredCount / turns.length) * 100}%` }} />
@@ -235,7 +270,7 @@ function Interview({
             {reaction && <p className="reaction">{reaction}</p>}
 
             {phase !== 'ending' && phase !== 'thinking' && (
-              <div className="bubble" onClick={skipTyping} title="클릭하면 바로 표시">
+              <div className="bubble" onClick={skipTyping} title="누르면 읽기를 멈추고 바로 답변할 수 있어요">
                 <span className={part === 'follow' ? 'chip follow' : 'chip resume'}>
                   {part === 'follow' ? '꼬리질문' : `질문 ${index + 1}`}
                 </span>

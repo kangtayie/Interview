@@ -215,6 +215,24 @@ export const FollowUpResponseSchema = z.object({
   followUp: z.string().min(1),
 });
 
+// ─── POST /api/realtime-token ──────────────────────────
+/**
+ * 면접관 음성(OpenAI Realtime)용 임시 키 (#33).
+ * mock 모드거나 키가 없으면 token이 null이고, 화면은 브라우저 음성(speechSynthesis)으로 읽는다.
+ */
+export const RealtimeTokenResponseSchema = z.object({
+  meta: ApiMetaSchema,
+  token: z
+    .object({
+      /** 임시 키 (ek_…). 연결할 때 한 번만 쓴다 */
+      value: z.string().min(1),
+      /** 만료 시각 (unix 초) */
+      expiresAt: z.number(),
+      model: z.string().min(1),
+    })
+    .nullable(),
+});
+
 // ─── POST /api/feedback ────────────────────────────────
 
 /**

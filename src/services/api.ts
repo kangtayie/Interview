@@ -4,6 +4,7 @@
  * 화면 컴포넌트는 이 파일의 함수만 호출한다.
  * - generateQuestions: 서버 `POST /api/questions`를 부른다.
  * - getFollowUp: 서버 `POST /api/follow-up`을 부른다.
+ * - getRealtimeToken: 면접관 음성(OpenAI Realtime)에 연결할 임시 키를 받는다.
  *
  * ⚠️ API 키는 절대 화면 코드에 두지 않는다. 키는 서버(`src/server`, `/api/*`)에서만 읽는다.
  */
@@ -12,8 +13,9 @@ import {
   ApiErrorSchema,
   FollowUpResponseSchema,
   QuestionsResponseSchema,
+  RealtimeTokenResponseSchema,
 } from '@/schemas';
-import type { FollowUpRequest, GeneratedQuestion, QuestionsRequest } from '@/types';
+import type { FollowUpRequest, GeneratedQuestion, QuestionsRequest, RealtimeTokenResponse } from '@/types';
 
 /** 서버가 돌려준 에러 문구를 담는다. 화면은 message를 그대로 보여 주면 된다 */
 export class ApiRequestError extends Error {}
@@ -85,4 +87,14 @@ export async function getFollowUp(
     latencyMs: latency(),
     notice: '서버와 연결하지 못해 이번 꼬리질문은 기본 문장으로 대신했어요.',
   };
+}
+
+/** 면접관 음성용 임시 키. 받지 못하면 null (브라우저 음성으로 읽는다) */
+export async function getRealtimeToken(): Promise<RealtimeTokenResponse['token']> {
+  try {
+    const parsed = RealtimeTokenResponseSchema.safeParse(await postJson('/api/realtime-token', {}));
+    return parsed.success ? parsed.data.token : null;
+  } catch {
+    return null;
+  }
 }
