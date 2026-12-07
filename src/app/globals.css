@@ -113,9 +113,15 @@ input, textarea { font: inherit; color: inherit; }
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
-  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.btn:hover:not(:disabled) { border-color: #c9cede; }
+.btn:hover:not(:disabled) {
+  border-color: #c9cede;
+  transform: scale(1.04);
+  box-shadow: 0 4px 14px rgba(20, 24, 40, 0.10), 0 0 0 4px rgba(59, 91, 253, 0.08);
+}
+.btn.primary:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(59, 91, 253, 0.35), 0 0 0 4px rgba(59, 91, 253, 0.15); }
+@media (prefers-reduced-motion: reduce) { .btn:hover:not(:disabled) { transform: none; } }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn.primary:hover:not(:disabled) { background: #2f4de0; }
