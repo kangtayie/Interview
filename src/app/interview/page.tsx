@@ -42,14 +42,14 @@ function findResumePoint(session: InterviewSession): { index: number; part: Part
 
 export default function InterviewPage() {
   const { ready, session } = useInterview();
-  const { stream } = useMedia();
+  const { stream, allOn } = useMedia();
   // 들어올 때의 스트림만 본다. 면접을 끝내며 카메라를 끈 뒤에 장비 점검으로 되돌아가지 않게 하기 위함
-  const [initialStream] = useState(stream);
+  const [initialStream] = useState(allOn ? stream : null);
   if (!ready) return null;
   if (!session) return <Redirect to="/setup" />;
   const start = findResumePoint(session);
   if (!start) return <Redirect to="/review" />;
-  // 장비 점검에서 연 스트림이 없으면 (새로고침 등) 다시 점검한 뒤 이어서 한다
+  // 카메라·마이크가 둘 다 켜져 있지 않으면 (새로고침 등) 다시 점검한 뒤 이어서 한다
   if (!initialStream) return <Redirect to="/check" />;
   return <Interview startIndex={start.index} startPart={start.part} stream={initialStream} />;
 }
