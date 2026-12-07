@@ -70,12 +70,12 @@ function Check() {
         )}
       </div>
 
-      <div className="actions">
+      <div className="actions split">
         <button className="btn ghost" onClick={() => router.push('/setup')}>
-          정보 수정
+          ← 이전
         </button>
         <button className="btn primary" onClick={() => router.push('/interview')} disabled={!allOn}>
-          면접 시작하기 →
+          다음 →
         </button>
       </div>
     </div>

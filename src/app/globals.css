@@ -90,6 +90,7 @@ input, textarea { font: inherit; color: inherit; }
 .sticky { position: sticky; top: 84px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.actions.split { justify-content: space-between; }
 
 /* ---------- steps ---------- */
 .steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
