@@ -425,3 +425,8 @@ input[type='range'] { accent-color: var(--primary); }
 .device-toggle:disabled { opacity: 0.6; cursor: wait; }
 /* 꺼져 있다는 안내가 아래쪽 버튼에 가리지 않게 */
 .preview-box .preview-empty { padding-bottom: 84px; }
+
+/* ── 면접관 음성 표시 (#33) ── */
+.voice-chip { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #f1f2f6; color: var(--muted); vertical-align: middle; }
+.voice-chip.realtime { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.voice-chip.browser { background: var(--green-soft); color: var(--green); }

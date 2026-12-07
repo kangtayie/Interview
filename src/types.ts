@@ -14,6 +14,7 @@ import type {
   FeedbackResponseSchema,
   FollowUpRequestSchema,
   FollowUpResponseSchema,
+  RealtimeTokenResponseSchema,
   FollowUpSchema,
   GeneratedQuestionSchema,
   InterviewSessionSchema,
@@ -55,5 +56,6 @@ export type QuestionsRequest = z.infer<typeof QuestionsRequestSchema>;
 export type QuestionsResponse = z.infer<typeof QuestionsResponseSchema>;
 export type FollowUpRequest = z.infer<typeof FollowUpRequestSchema>;
 export type FollowUpResponse = z.infer<typeof FollowUpResponseSchema>;
+export type RealtimeTokenResponse = z.infer<typeof RealtimeTokenResponseSchema>;
 export type FeedbackRequest = z.infer<typeof FeedbackRequestSchema>;
 export type FeedbackResponse = z.infer<typeof FeedbackResponseSchema>;
