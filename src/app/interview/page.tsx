@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import CameraPreview from '@/components/CameraPreview';
 import Interviewer, { type InterviewerStatus } from '@/components/Interviewer';
+import SelfTile from '@/components/SelfTile';
 import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
 import { useMedia } from '@/context/MediaContext';
@@ -333,30 +333,38 @@ function Interview({
         </button>
       </div>
 
+      {/* 화상통화 화면: 면접관과 나를 나란히, 질문은 아래 자막으로 */}
+      <section className="call">
+        <div className="call-grid">
+          <Interviewer status={interviewerStatus} getPose={() => voice.pose()} />
+          <SelfTile stream={stream} answering={phase === 'answering'} />
+        </div>
+
+        <div className="call-caption" aria-live="polite">
+          {reaction && <p className="reaction">{reaction}</p>}
+          {phase !== 'ending' && phase !== 'thinking' && (
+            <div className="bubble" onClick={skipTyping} title="누르면 읽기를 멈추고 바로 답변할 수 있어요">
+              <span className={part === 'follow' ? 'chip follow' : 'chip resume'}>
+                {part === 'follow' ? '꼬리질문' : `질문 ${index + 1}`}
+              </span>
+              <p>
+                {typed}
+                {phase === 'asking' && <span className="caret" />}
+              </p>
+            </div>
+          )}
+          {phase === 'thinking' && <p className="reaction">면접관이 답변을 듣고 있어요…</p>}
+        </div>
+      </section>
+
       <div className="split">
         <section className="stage card">
-          <CameraPreview stream={stream} className="self-view" />
-          <Interviewer status={interviewerStatus} />
-
-          <div className="bubble-area">
-            {reaction && <p className="reaction">{reaction}</p>}
-
-            {phase !== 'ending' && phase !== 'thinking' && (
-              <div className="bubble" onClick={skipTyping} title="누르면 읽기를 멈추고 바로 답변할 수 있어요">
-                <span className={part === 'follow' ? 'chip follow' : 'chip resume'}>
-                  {part === 'follow' ? '꼬리질문' : `질문 ${index + 1}`}
-                </span>
-                <p>
-                  {typed}
-                  {phase === 'asking' && <span className="caret" />}
-                </p>
-              </div>
-            )}
-            {phase === 'thinking' && <p className="muted small">면접관이 답변을 듣고 있어요…</p>}
-            {notice && phase !== 'thinking' && <p className="muted small">{notice}</p>}
-          </div>
-
+          {notice && phase !== 'thinking' && <p className="muted small">{notice}</p>}
           <div className="answer-area">
+            {phase === 'asking' && (
+              <p className="muted answer-wait">면접관의 질문을 끝까지 들어 주세요. 위 자막을 누르면 바로 답할 수 있어요.</p>
+            )}
+            {phase === 'thinking' && <p className="muted answer-wait">답변을 정리하고 있어요…</p>}
             {phase === 'ready' && (
               <button className="mic-btn" onClick={startAnswer} title="누르면 바로 답변을 시작해요">
                 <span key={countdown} className="mic-icon countdown" aria-live="assertive">

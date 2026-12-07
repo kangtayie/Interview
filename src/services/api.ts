@@ -5,6 +5,7 @@
  * - generateQuestions: 서버 `POST /api/questions`를 부른다.
  * - getFollowUp: 서버 `POST /api/follow-up`을 부른다.
  * - getRealtimeToken: 면접관 음성(OpenAI Realtime)에 연결할 임시 키를 받는다.
+ * - isTtsAvailable / fetchTtsAudio: 면접관 음성(Azure 무료 음성)을 쓸 수 있는지 묻고, 문장을 mp3로 받는다.
  *
  * ⚠️ API 키는 절대 화면 코드에 두지 않는다. 키는 서버(`src/server`, `/api/*`)에서만 읽는다.
  */
@@ -104,4 +105,34 @@ export async function getRealtimeToken(): Promise<RealtimeTokenResponse['token']
   } catch {
     return null;
   }
+}
+
+/** 서버에 Azure 음성 키가 있는지. 묻지 못하면 false */
+export async function isTtsAvailable(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/tts', { cache: 'no-store' });
+    const data = (await res.json()) as { available?: unknown };
+    return data.available === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Azure 음성이 이 면접 동안 더는 못 쓰는 상태 (이달 무료 한도를 다 썼거나 키가 틀림) */
+export class TtsUnavailableError extends Error {}
+
+/** 문장을 읽은 mp3. 실패하면 예외 (한도·키 문제면 TtsUnavailableError) */
+export async function fetchTtsAudio(text: string, tone: 'calm' | 'firm', signal: AbortSignal): Promise<Blob> {
+  const res = await fetch('/api/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, tone }),
+    signal,
+  });
+  if (res.ok) return res.blob();
+  const data: unknown = await res.json().catch(() => null);
+  const parsed = ApiErrorSchema.safeParse(data);
+  const reason = parsed.success ? parsed.data.error.message : '';
+  if (reason === 'quota' || reason === 'auth') throw new TtsUnavailableError(reason);
+  throw new Error(`음성 만들기 실패 ${res.status}`);
 }
