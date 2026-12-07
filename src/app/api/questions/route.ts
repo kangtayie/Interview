@@ -27,7 +27,7 @@ export const maxDuration = 60;
 const MAX_BASE64_CHARS = Math.ceil((MAX_PDF_BYTES * 4) / 3) + 4;
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
-const NOT_A_RESUME = 'PDF에서 자기소개서 내용을 읽지 못했어요. 글자가 들어 있는 자기소개서 PDF인지 확인하거나 내용을 붙여넣어 주세요.';
+const NOT_A_RESUME = 'PDF에서 자기소개서 내용을 읽지 못했어요. 글자가 들어 있는 자기소개서 PDF인지 확인하거나 txt 파일로 올려 주세요.';
 const MOCK_PDF_NOTICE = '테스트 모드에서는 PDF 내용을 읽지 않고 기본 질문을 보여 드려요.';
 
 export async function POST(request: Request) {

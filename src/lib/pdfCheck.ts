@@ -14,7 +14,7 @@ export const PDF_MAX_MB = MAX_PDF_BYTES / (1024 * 1024);
 
 export const PDF_MESSAGES: Record<PdfProblem, string> = {
   empty: '빈 파일이에요. 자기소개서 PDF를 다시 골라 주세요.',
-  too_large: `PDF는 ${PDF_MAX_MB}MB까지 올릴 수 있어요. 용량을 줄이거나 내용을 붙여넣어 주세요.`,
+  too_large: `PDF는 ${PDF_MAX_MB}MB까지 올릴 수 있어요. 용량을 줄이거나 txt 파일로 올려 주세요.`,
   not_pdf: 'PDF 파일이 아니에요. PDF로 저장한 자기소개서를 올려 주세요.',
 };
 

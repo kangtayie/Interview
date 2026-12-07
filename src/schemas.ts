@@ -29,6 +29,13 @@ export const MAX_ROLE_CHARS = 50;
  */
 export const MAX_PDF_BYTES = 3 * 1024 * 1024;
 
+/**
+ * Word(docx)·한글(hwp, hwpx) 최대 크기.
+ * 이 파일들은 브라우저에서 글자만 뽑아 보내므로(src/lib/docText.ts) 요청 한도와 상관없다.
+ * 너무 큰 파일로 브라우저가 멈추지 않게만 막는다.
+ */
+export const MAX_DOC_BYTES = 25 * 1024 * 1024;
+
 // ─── 입력 (F1) ─────────────────────────────────────────
 
 /** 자소서: 붙여넣은 글 또는 PDF 중 하나 */
