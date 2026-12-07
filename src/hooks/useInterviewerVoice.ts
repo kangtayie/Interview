@@ -1,23 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AzureVoice } from '@/lib/azureVoice';
 import { findKoreanVoice } from '@/lib/koreanVoice';
 import { LipSyncTrack, REST_POSE, type MouthPose } from '@/lib/lipSync';
 import { RealtimeVoice, type VoiceTone } from '@/lib/realtimeVoice';
-import { getRealtimeToken } from '@/services/api';
+import { getRealtimeToken, isTtsAvailable, TtsUnavailableError } from '@/services/api';
 
 /**
  * 면접관 목소리 (#11, #17, #33).
  *
- * 1순위: OpenAI Realtime 음성 (AI_MODE=live이고 서버에 키가 있을 때)
- * 2순위: 브라우저 한국어 음성 (speechSynthesis)
- * 3순위: 소리 없이 글로만 (한국어 음성이 없을 때)
+ * 1순위: Azure 음성 (서버에 AZURE_SPEECH_KEY가 있을 때. 무료 등급, 여성 '선희')
+ * 2순위: OpenAI Realtime 음성 (AI_MODE=live이고 서버에 OpenAI 키가 있을 때)
+ * 3순위: 브라우저 한국어 음성 (speechSynthesis)
+ * 4순위: 소리 없이 글로만 (한국어 음성이 없을 때)
  *
  * speak()는 다 읽으면 끝나는 Promise를 돌려준다. cancel()로 멈추면 바로 끝난다.
- * Realtime 연결이 끊기거나 소리가 나지 않으면 그 문장부터 브라우저 음성으로 넘어간다.
+ * Azure·Realtime이 실패하면 그 문장부터 브라우저 음성으로 넘어간다.
+ * (Azure는 한 문장만 실패하면 다음 문장에 다시 시도하고, 이달 한도를 다 썼거나 키가 틀리면 이번 면접 동안 쓰지 않는다)
  *
  * pose()는 지금의 입 모양을 알려 준다 (면접관 아바타). 읽는 문장의 글자마다 모음·받침으로 모양을 정하고,
- * AI 음성은 실제 소리가 나는 동안만 다음 글자로 넘어가 소리와 박자를 맞춘다.
+ * Azure·AI 음성은 실제 소리가 나는 동안만 다음 글자로 넘어가 소리와 박자를 맞춘다.
  * 브라우저 음성은 소리를 잴 수 없어 말하기 시작한 뒤 일정한 속도로 넘어간다 (단어 경계 신호가 오면 맞춘다).
  */
 
@@ -27,14 +30,17 @@ const CLOCK_RATE = 5.8;
 const AUDIO_RATE = 6.5;
 /** AI 음성(Realtime) 빠르기. 서버 REALTIME_SPEED와 맞춘다 */
 const REALTIME_RATE = 1.3;
+/** Azure 음성 빠르기. 서버 azureSpeech의 PROSODY와 맞춘다 */
+const AZURE_RATE: Record<VoiceTone, number> = { calm: 1.3, firm: 1.4 };
 
 /** rate: 초당 음절 수 */
 type Lip = { track: LipSyncTrack; pos: number; byAudio: boolean; rate: number };
-export type VoiceEngine = 'connecting' | 'realtime' | 'browser' | 'none';
+export type VoiceEngine = 'connecting' | 'azure' | 'realtime' | 'browser' | 'none';
 
 class VoiceController {
   engine: VoiceEngine = 'connecting';
   private rt: RealtimeVoice | null = null;
+  private azure: AzureVoice | null = null;
   private ready: Promise<void> | null = null;
   private generation = 0;
   private browserVoice: SpeechSynthesisVoice | null = null;
@@ -52,6 +58,11 @@ class VoiceController {
   }
 
   private async connect(gen: number) {
+    if (await isTtsAvailable()) {
+      if (gen !== this.generation) return;
+      this.azure = new AzureVoice();
+      return this.setEngine('azure');
+    }
     const token = await getRealtimeToken();
     if (token && gen === this.generation) {
       try {
@@ -67,9 +78,13 @@ class VoiceController {
   }
 
   private async useBrowser() {
+    await this.findBrowserVoice();
+    this.setEngine(this.browserVoice ? 'browser' : 'none');
+  }
+
+  private async findBrowserVoice() {
     const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
     this.browserVoice = synth ? await findKoreanVoice(synth) : null;
-    this.setEngine(this.browserVoice ? 'browser' : 'none');
   }
 
   private setEngine(engine: VoiceEngine) {
@@ -79,6 +94,31 @@ class VoiceController {
 
   async speak(text: string, tone: VoiceTone = 'calm'): Promise<void> {
     await this.prepare();
+    let azureFailed = false;
+    if (this.engine === 'azure' && this.azure) {
+      const lip: Lip = { track: new LipSyncTrack(text), pos: 0, byAudio: true, rate: AUDIO_RATE * AZURE_RATE[tone] };
+      this.lip = lip;
+      try {
+        return await this.azure.speak(text, tone);
+      } catch (err) {
+        if (this.lip !== lip) return; // 그사이 멈췄다
+        if (err instanceof TtsUnavailableError) {
+          console.warn('[voice] Azure 음성을 더 쓸 수 없어 브라우저 음성으로 읽어요', err.message);
+          this.azure.close();
+          this.azure = null;
+          await this.useBrowser();
+        } else {
+          console.warn('[voice] Azure 음성 실패, 이번 문장만 브라우저 음성으로 읽어요', err);
+          azureFailed = true;
+        }
+      } finally {
+        if (this.lip === lip) this.lip = null;
+      }
+    }
+    if (azureFailed) {
+      if (!this.browserVoice) await this.findBrowserVoice();
+      return this.speakWithBrowser(text, tone);
+    }
     if (this.engine === 'realtime' && this.rt?.alive) {
       this.lip = { track: new LipSyncTrack(text), pos: 0, byAudio: true, rate: AUDIO_RATE * REALTIME_RATE };
       try {
@@ -136,8 +176,9 @@ class VoiceController {
     return { open: pose.open * Math.min(1, 0.4 + level), width: pose.width };
   }
 
-  /** AI 음성 소리 크기 0~1 */
+  /** Azure·AI 음성 소리 크기 0~1 */
   private audioLevel(): number {
+    if (this.engine === 'azure') return this.azure?.level() ?? 0;
     const stream = this.engine === 'realtime' ? this.rt?.stream : null;
     const meter = stream ? this.getMeter(stream) : null;
     if (!meter) return 0;
@@ -176,6 +217,7 @@ class VoiceController {
 
   cancel() {
     this.lip = null;
+    this.azure?.cancel();
     this.rt?.cancel();
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   }
@@ -186,6 +228,8 @@ class VoiceController {
     this.cancel();
     this.rt?.close();
     this.rt = null;
+    this.azure?.close();
+    this.azure = null;
     this.closeMeter();
   }
 }
@@ -237,6 +281,7 @@ export function useInterviewerVoice() {
 
 export const VOICE_ENGINE_LABELS: Record<VoiceEngine, string> = {
   connecting: '음성 연결 중',
+  azure: 'AI 음성',
   realtime: 'AI 음성',
   browser: '브라우저 음성',
   none: '음성 없음 · 글로 보여 드려요',
