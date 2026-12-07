@@ -90,6 +90,7 @@ input, textarea { font: inherit; color: inherit; }
 .sticky { position: sticky; top: 84px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.actions.split { justify-content: space-between; }
 
 /* ---------- steps ---------- */
 .steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
@@ -112,13 +113,18 @@ input, textarea { font: inherit; color: inherit; }
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
-  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.btn:hover:not(:disabled) { border-color: #c9cede; }
+.btn:hover:not(:disabled) {
+  border-color: #c9cede;
+  transform: scale(1.04);
+  box-shadow: 0 4px 14px rgba(20, 24, 40, 0.10), 0 0 0 4px rgba(59, 91, 253, 0.08);
+}
+.btn.primary:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(59, 91, 253, 0.35), 0 0 0 4px rgba(59, 91, 253, 0.15); }
+@media (prefers-reduced-motion: reduce) { .btn:hover:not(:disabled) { transform: none; } }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn.primary:hover:not(:disabled) { background: #2f4de0; }
-.btn.ghost { background: transparent; }
 .btn.lg { padding: 15px 28px; font-size: 16px; }
 .btn.sm { padding: 7px 14px; font-size: 13px; }
 .btn.block { width: 100%; }
@@ -267,6 +273,14 @@ input[type='range'] { accent-color: var(--primary); }
   transition: transform 0.15s;
 }
 .mic-btn:hover .mic-icon { transform: scale(1.06); }
+.mic-icon.countdown {
+  color: #fff; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums;
+  animation: countdown-pop 1s ease-out;
+}
+@keyframes countdown-pop {
+  0% { transform: scale(1.25); opacity: 0.6; }
+  30% { transform: scale(1); opacity: 1; }
+}
 .rec-row { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; }
 .timer { font-variant-numeric: tabular-nums; margin-left: auto; font-size: 18px; }
