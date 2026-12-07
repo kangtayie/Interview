@@ -8,15 +8,15 @@ import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
 import { useMedia, type DeviceIssue, type DeviceOption, type DeviceState } from '@/context/MediaContext';
 import { useAudioLevel } from '@/hooks/useAudioLevel';
-import { useSpeakerTest } from '@/hooks/useSpeakerTest';
 
 /**
  * 장비 점검 화면 (F2).
  *
  * 카메라와 마이크를 각각 켜고 내 얼굴을 미리 본다. 여기서 연 스트림을 면접 화면이 이어 쓴다.
  * - 장치마다 상태(꺼짐·켜짐·차단됨·없음·사용 중)를 보여 주고, 차단되면 푸는 방법을 알려 준다 (#31)
- * - 마이크 소리 크기 미터 (#18), 스피커 소리 확인과 한국어 음성 확인 (#31)
+ * - 마이크 소리 크기 미터 (#18)
  * - 장치가 여러 개면 고를 수 있다
+ * - 넓은 화면에서는 미리보기 오른쪽에 카메라·마이크 점검 카드를 둔다
  */
 export default function CheckPage() {
   const { ready, session } = useInterview();
@@ -37,10 +37,10 @@ function Check() {
   );
 
   return (
-    <div className="page narrow">
+    <div className="page wide">
       <div className="page-head">
         <h2>장비 점검</h2>
-        <p>면접을 시작하기 전에 카메라, 마이크, 스피커가 잘 되는지 확인해요.</p>
+        <p>면접을 시작하기 전에 카메라와 마이크가 잘 되는지 확인해요.</p>
       </div>
 
       {media.supported && !speechSupported && (
@@ -50,59 +50,60 @@ function Check() {
         </p>
       )}
 
-      <div className="card">
-        <div className="preview-box">
-          {camera === 'on' ? (
-            <CameraPreview stream={stream} />
-          ) : (
-            <div className="preview-empty">
-              {requesting ? (
-                <>
-                  <div className="loader small" />
-                  <p>브라우저 창에서 사용을 허용해 주세요</p>
-                </>
-              ) : (
-                <p>카메라가 꺼져 있어요</p>
-              )}
+      <div className="check-layout">
+        <div className="card">
+          <div className="preview-box">
+            {camera === 'on' ? (
+              <CameraPreview stream={stream} />
+            ) : (
+              <div className="preview-empty">
+                {requesting ? (
+                  <>
+                    <div className="loader small" />
+                    <p>브라우저 창에서 사용을 허용해 주세요</p>
+                  </>
+                ) : (
+                  <p>카메라가 꺼져 있어요</p>
+                )}
+              </div>
+            )}
+
+            <div className="device-bar">
+              <DeviceToggle kind="mic" state={mic} onToggle={() => void toggleMic()} />
+              <DeviceToggle kind="camera" state={camera} onToggle={() => void toggleCamera()} />
             </div>
+          </div>
+
+          {error && (
+            <p className="check-error" role="alert">
+              {error}
+            </p>
           )}
 
-          <div className="device-bar">
-            <DeviceToggle kind="mic" state={mic} onToggle={() => void toggleMic()} />
-            <DeviceToggle kind="camera" state={camera} onToggle={() => void toggleCamera()} />
-          </div>
+          {(cameraIssue === 'denied' || micIssue === 'denied') && <UnblockSteps />}
+
+          {allOn ? (
+            <p className="check-ok">카메라와 마이크가 켜졌어요. 얼굴이 화면 가운데에 오도록 맞춰 주세요.</p>
+          ) : (
+            <p className="muted small">
+              아래 버튼으로 마이크와 카메라를 켜 주세요. 면접은 둘 다 켜야 시작할 수 있어요.
+            </p>
+          )}
         </div>
 
-        {error && (
-          <p className="check-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        {(cameraIssue === 'denied' || micIssue === 'denied') && <UnblockSteps />}
-
-        {allOn ? (
-          <p className="check-ok">카메라와 마이크가 켜졌어요. 얼굴이 화면 가운데에 오도록 맞춰 주세요.</p>
-        ) : (
-          <p className="muted small">
-            아래 버튼으로 마이크와 카메라를 켜 주세요. 면접은 둘 다 켜야 시작할 수 있어요.
-          </p>
-        )}
-      </div>
-
-      <div className="device-list">
-        <DeviceCard icon={<CameraIcon />} title="카메라" state={camera} issue={cameraIssue} hint={cameraHint(camera, cameraIssue)}>
-          {camera === 'on' && (
-            <DeviceSelect
-              label="카메라 선택"
-              options={media.cameras}
-              value={media.cameraId}
-              onChange={(id) => void media.selectDevice('camera', id)}
-            />
-          )}
-        </DeviceCard>
-        <MicCard />
-        <SpeakerCard />
+        <div className="device-list">
+          <DeviceCard icon={<CameraIcon />} title="카메라" state={camera} issue={cameraIssue} hint={cameraHint(camera, cameraIssue)}>
+            {camera === 'on' && (
+              <DeviceSelect
+                label="카메라 선택"
+                options={media.cameras}
+                value={media.cameraId}
+                onChange={(id) => void media.selectDevice('camera', id)}
+              />
+            )}
+          </DeviceCard>
+          <MicCard />
+        </div>
       </div>
 
       <div className="actions">
@@ -187,58 +188,6 @@ function MicCard() {
   );
 }
 
-type SpeakerCheck = 'idle' | 'asked' | 'ok' | 'bad';
-
-function SpeakerCard() {
-  const { play, playing, koreanVoice } = useSpeakerTest();
-  const [check, setCheck] = useState<SpeakerCheck>('idle');
-
-  const onPlay = () => {
-    setCheck('asked');
-    void play();
-  };
-
-  const hint =
-    check === 'ok'
-      ? '면접관 목소리가 잘 들려요'
-      : check === 'bad'
-        ? '컴퓨터 볼륨과 음소거를 확인하고, 이어폰을 꽂았다면 Windows 소리 설정에서 출력 장치를 확인해 주세요.'
-        : '면접관 목소리가 들리는지 확인해요';
-  const tone = check === 'ok' ? 'ok' : check === 'bad' ? 'warn' : '';
-
-  return (
-    <DeviceCard
-      icon={<SpeakerIcon />}
-      title="스피커"
-      badge={check === 'ok' ? '확인됨' : check === 'bad' ? '확인 필요' : '선택'}
-      badgeTone={tone}
-      hint={hint}
-      tone={tone}
-    >
-      <div className="speaker-row">
-        <button className="btn sm" onClick={onPlay} disabled={playing}>
-          {playing ? '재생 중…' : check === 'idle' ? '소리 들어 보기' : '다시 듣기'}
-        </button>
-        {check !== 'idle' && !playing && (
-          <>
-            <button className="btn sm ghost" onClick={() => setCheck('ok')} aria-pressed={check === 'ok'}>
-              잘 들려요
-            </button>
-            <button className="btn sm ghost" onClick={() => setCheck('bad')} aria-pressed={check === 'bad'}>
-              안 들려요
-            </button>
-          </>
-        )}
-      </div>
-      {koreanVoice === false && (
-        <p className="device-hint warn">
-          이 브라우저에는 한국어 음성이 없어 알림음으로 확인했어요. 면접 질문은 화면에 글로 보여 드려요.
-        </p>
-      )}
-    </DeviceCard>
-  );
-}
-
 const ISSUE_BADGE: Record<DeviceIssue, { text: string; tone: string }> = {
   denied: { text: '차단됨', tone: 'bad' },
   missing: { text: '없음', tone: 'bad' },
@@ -260,8 +209,6 @@ function DeviceCard({
   done = false,
   hint,
   tone = '',
-  badge,
-  badgeTone,
   children,
 }: {
   icon: ReactNode;
@@ -271,8 +218,6 @@ function DeviceCard({
   done?: boolean;
   hint: ReactNode;
   tone?: string;
-  badge?: string;
-  badgeTone?: string;
   children?: ReactNode;
 }) {
   const base = stateBadge(state, issue, done);
@@ -284,8 +229,8 @@ function DeviceCard({
           {icon}
         </span>
         <strong>{title}</strong>
-        <span className={`state-badge ${badgeTone ?? base.tone}`}>
-          <i aria-hidden /> {badge ?? base.text}
+        <span className={`state-badge ${base.tone}`}>
+          <i aria-hidden /> {base.text}
         </span>
       </div>
       <p className={`device-hint ${hintTone}`}>{hint}</p>
@@ -351,14 +296,6 @@ function MicIcon() {
     <svg viewBox="0 0 24 24">
       <rect x="9" y="3" width="6" height="11" rx="3" />
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-    </svg>
-  );
-}
-function SpeakerIcon() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M4 9h4l5-4v14l-5-4H4z" />
-      <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
     </svg>
   );
 }

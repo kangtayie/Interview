@@ -409,6 +409,10 @@ input[type='range'] { accent-color: var(--primary); }
 
 /* ---------- 장비 점검: 장치 상태·소리 확인 ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.check-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) {
+  .check-layout { grid-template-columns: 1fr; }
+}
 .device-list { display: flex; flex-direction: column; gap: 12px; }
 .device-card { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .device-head { display: flex; align-items: center; gap: 10px; }
@@ -434,9 +438,6 @@ input[type='range'] { accent-color: var(--primary); }
 
 .device-select select { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--text); }
 .device-select select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-
-.speaker-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.speaker-row .btn.ghost[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
 
 .unblock { padding: 16px 18px; border-radius: var(--radius); background: #fff7f7; border: 1px solid #f6d0d1; display: flex; flex-direction: column; gap: 8px; }
 .unblock h4 { font-size: 14px; color: #c4262c; }
