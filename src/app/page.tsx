@@ -14,19 +14,16 @@ const FEATURES = [
     step: '02',
     title: '장비 점검',
     desc: '카메라와 마이크가 잘 되는지 미리 확인해요.',
-    soon: true,
   },
   {
     step: '03',
     title: '면접 진행',
     desc: '면접관이 질문하고, 답변을 들은 뒤 꼬리질문까지 이어서 물어요.',
-    soon: true,
   },
   {
     step: '04',
     title: '다시 보기',
     desc: '질문마다 내 영상·받아쓴 답변·말하기 습관·피드백을 확인해요.',
-    soon: true,
   },
 ];
 
@@ -69,19 +66,11 @@ export default function Home() {
         {FEATURES.map((f) => (
           <div className="feature" key={f.step}>
             <div className="feature-step">{f.step}</div>
-            <h3>
-              {f.title}
-              {f.soon && <span className="tag">준비 중</span>}
-            </h3>
+            <h3>{f.title}</h3>
             <p>{f.desc}</p>
           </div>
         ))}
       </section>
-
-      <p className="notice">
-        개발 중인 MVP입니다. &ldquo;준비 중&rdquo; 표시 기능은 화면 흐름만 동작하며, 음성·영상·실제
-        AI 기능은 차례로 연결됩니다.
-      </p>
     </div>
   );
 }
