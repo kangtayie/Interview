@@ -11,7 +11,6 @@ import { useMedia } from '@/context/MediaContext';
  * 장비 점검 화면 (F2).
  *
  * 카메라와 마이크를 각각 켜고 내 얼굴을 미리 본다. 여기서 연 스트림을 면접 화면이 이어 쓴다.
- * - #18 마이크 소리 크기 미터
  * - #31 권한 거부·장치 없음·크롬 외 브라우저 안내 (지금은 짧은 안내와 다시 시도만)
  */
 export default function CheckPage() {
@@ -69,9 +68,6 @@ function Check() {
             아래 버튼으로 마이크와 카메라를 켜 주세요. 면접은 둘 다 켜야 시작할 수 있어요.
           </p>
         )}
-
-        {/* TODO(#18): 마이크 소리 크기 미터 */}
-        <div className="placeholder small">마이크 소리 크기 (준비 중)</div>
       </div>
 
       <div className="actions">
