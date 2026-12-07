@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useHistory } from '@/context/HistoryContext';
@@ -20,6 +21,11 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const { items, ready, remove } = useHistory();
   const startNewInterview = useStartNewInterview();
   const inProgress = session?.status === 'in_progress' ? session : null;
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? items.filter((s) => `${s.role} ${shortDate(s.createdAt)}`.toLowerCase().includes(q))
+    : items;
 
   const startNew = () => {
     onNavigate();
@@ -45,6 +51,20 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         + 새 면접
       </button>
 
+      <label className="side-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          placeholder="검색"
+          aria-label="지난 면접 검색"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
+
       {inProgress && (
         <div className="side-section">
           <p className="side-label">진행 중</p>
@@ -56,10 +76,10 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
       )}
 
       <div className="side-section grow">
-        <p className="side-label">지난 면접</p>
-        {ready && items.length === 0 && <p className="side-empty">끝낸 면접이 여기에 쌓여요.</p>}
+        {items.length > 0 && <p className="side-label">지난 면접</p>}
+        {ready && items.length > 0 && filtered.length === 0 && <p className="side-empty">결과 없음</p>}
         <ul className="side-list">
-          {items.map((s) => (
+          {filtered.map((s) => (
             <li key={s.id} className={isActive(s.id) ? 'side-row active' : 'side-row'}>
               <Link href={`/history/${s.id}`} className="side-item" onClick={onNavigate}>
                 <span className="side-title">{s.role}</span>

@@ -12,7 +12,7 @@ import { useInterviewerVoice, VOICE_ENGINE_LABELS } from '@/hooks/useInterviewer
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 import { playGo, playTick } from '@/lib/beep';
 import { isQuotaError, requestPersistentStorage, saveVideo, videoKeyFor } from '@/lib/historyStore';
-import { ANSWER_TIME_MS } from '@/schemas';
+import { ANSWER_TIME_MS, SELF_INTRO_TIME_MS } from '@/schemas';
 import { getFollowUp } from '@/services/api';
 import type { Answer, InterviewSession } from '@/types';
 
@@ -31,7 +31,13 @@ import type { Answer, InterviewSession } from '@/types';
 type Phase = 'asking' | 'ready' | 'answering' | 'thinking' | 'ending';
 type Part = 'main' | 'follow';
 
-const ANSWER_SEC = ANSWER_TIME_MS / 1000;
+/** 이 질문의 답변 시간(초). "1분 자기소개" 같은 자기소개 질문은 60초, 나머지는 90초 */
+function answerSecFor(question: string, part: Part): number {
+  const ms = part === 'main' && /자기\s?소개/.test(question) ? SELF_INTRO_TIME_MS : ANSWER_TIME_MS;
+  return ms / 1000;
+}
+/** 남은 시간이 이 초 이하면 빨갛게 깜빡여 서두르게 한다 */
+const URGENT_SEC = 10;
 /** 질문을 다 읽은 뒤 답변이 저절로 시작되기까지 세는 초 */
 const COUNTDOWN_SEC = 3;
 /** 다음 본 질문 앞에 붙이는 말 */
@@ -107,6 +113,7 @@ function Interview({
 
   const turn = turns[index];
   const questionText = part === 'main' ? turn.question.text : (turn.followUp?.question ?? '');
+  const answerSec = answerSecFor(questionText, part);
 
   // 질문을 소리 내어 읽으며 글자를 띄운다. 읽기와 글자가 모두 끝나면 'ready' (#11)
   // 화면을 떠나거나 말풍선을 눌러 건너뛰면 정리 함수가 읽기를 멈춘다
@@ -294,6 +301,15 @@ function Interview({
     }
   };
 
+  // 답변 시간이 끝나면 저절로 답변을 마친다 (녹화·받아쓰기도 여기서 멈춘다)
+  const finishAnswerRef = useRef(finishAnswer);
+  useEffect(() => {
+    finishAnswerRef.current = finishAnswer;
+  });
+  useEffect(() => {
+    if (phase === 'answering' && elapsed >= answerSec) void finishAnswerRef.current();
+  }, [phase, elapsed, answerSec]);
+
   const quit = () => {
     if (window.confirm('면접을 중단할까요? 지금까지 답한 내용은 남아 있어요.')) {
       void speech.stop();
@@ -313,9 +329,10 @@ function Interview({
           ? 'thinking'
           : 'idle';
 
-  const overTime = elapsed > ANSWER_SEC;
-  const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
-  const ss = String(elapsed % 60).padStart(2, '0');
+  const remaining = Math.max(0, answerSec - elapsed);
+  const urgent = remaining <= URGENT_SEC;
+  const warn = !urgent && remaining <= answerSec * 0.3;
+  const timeState = urgent ? 'urgent' : warn ? 'warn' : '';
 
   return (
     <div className="page wide interview">
@@ -380,16 +397,12 @@ function Interview({
                 <div className="rec-row">
                   <span className="rec-dot" />{' '}
                   {recorder.recording ? (speech.listening ? '녹화·받아쓰기 중' : '녹화 중') : speech.listening ? '듣는 중' : '답변 중'}
-                  <span className={overTime ? 'timer over' : 'timer'}>
-                    {mm}:{ss}
+                  <span className={`timer ${timeState}`} aria-live={urgent ? 'assertive' : 'off'}>
+                    <b>{remaining}</b>초 남음
                   </span>
-                  <span className="muted small">답변 시간 {ANSWER_SEC}초</span>
                 </div>
-                <div className="time-bar">
-                  <div
-                    className={overTime ? 'over' : ''}
-                    style={{ width: `${Math.min(100, (elapsed / ANSWER_SEC) * 100)}%` }}
-                  />
+                <div className={`time-bar ${timeState}`}>
+                  <div style={{ width: `${(remaining / answerSec) * 100}%` }} />
                 </div>
                 <textarea
                   ref={answerRef}
@@ -420,12 +433,6 @@ function Interview({
                 {recorder.error && (
                   <p className="speech-error" role="alert">
                     {recorder.error}
-                  </p>
-                )}
-                {speech.supported && !speech.error && (
-                  <p className="speech-notice">
-                    받아쓰기를 위해 Chrome이 목소리를 Google 서버로 보내 글로 바꿔요. 영상은 서버로 보내지 않고 이
-                    브라우저에만 저장해요.
                   </p>
                 )}
                 <button className="btn primary block" onClick={finishAnswer} disabled={saving}>

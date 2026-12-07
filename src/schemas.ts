@@ -17,6 +17,8 @@ export const QUESTION_COUNT = 3;
 /** 준비·답변 시간 (PRD #12. 실제 역검 시간 확인 후 #32에서 조정) */
 export const PREP_TIME_MS = 30_000;
 export const ANSWER_TIME_MS = 90_000;
+/** "1분 자기소개" 질문의 답변 시간 */
+export const SELF_INTRO_TIME_MS = 60_000;
 
 export const MIN_RESUME_CHARS = 50;
 export const MAX_RESUME_CHARS = 10_000;
@@ -28,6 +30,13 @@ export const MAX_ROLE_CHARS = 50;
  * 원본 3MB 정도가 한계다.
  */
 export const MAX_PDF_BYTES = 3 * 1024 * 1024;
+
+/**
+ * Word(docx)·한글(hwp, hwpx) 최대 크기.
+ * 이 파일들은 브라우저에서 글자만 뽑아 보내므로(src/lib/docText.ts) 요청 한도와 상관없다.
+ * 너무 큰 파일로 브라우저가 멈추지 않게만 막는다.
+ */
+export const MAX_DOC_BYTES = 25 * 1024 * 1024;
 
 // ─── 입력 (F1) ─────────────────────────────────────────
 

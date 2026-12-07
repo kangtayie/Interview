@@ -4,7 +4,7 @@ import { useState, type ChangeEvent, type DragEvent, type FormEvent } from 'reac
 import { useRouter } from 'next/navigation';
 import { useInterview } from '@/context/InterviewContext';
 import { checkPdfBytes, formatBytes, PDF_MESSAGES } from '@/lib/pdfCheck';
-import { MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS, QUESTION_COUNT } from '@/schemas';
+import { MAX_DOC_BYTES, MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS, QUESTION_COUNT } from '@/schemas';
 import { ApiRequestError, generateQuestions } from '@/services/api';
 import type { InterviewSession, ResumeInput } from '@/types';
 
@@ -29,11 +29,7 @@ async function readPdf(file: File): Promise<PickedPdf | string> {
   return { fileName: file.name, base64: dataUrl.slice(dataUrl.indexOf(',') + 1), size: file.size };
 }
 
-const SAMPLE_RESUME = `저는 대학 시절 교내 앱 개발 동아리에서 팀장을 맡아 6명의 팀원과 함께 학식 메뉴 알림 서비스를 만들었습니다.
-초기에는 일정 관리가 되지 않아 마감이 계속 밀렸지만, 주 1회 스프린트 회의를 도입해 개발 속도를 2배 가까이 끌어올렸습니다.
-출시 후 3개월 만에 사용자 1,200명을 모았고, 사용자 피드백을 반영해 알림 기능을 개선했습니다.
-이 경험을 통해 기술보다 중요한 것은 팀원 간의 소통과 명확한 목표 설정이라는 것을 배웠습니다.
-입사 후에는 사용자의 목소리에 귀 기울이며 서비스를 빠르게 개선하는 개발자가 되고 싶습니다.`;
+const UNSUPPORTED_FILE = 'PDF, Word(docx), 한글(hwp·hwpx), txt 파일만 올릴 수 있어요.';
 
 /** 입력 화면 (F1): 지원 직무와 자소서를 받아 질문 QUESTION_COUNT개를 만든다 */
 export default function SetupPage() {
@@ -48,7 +44,8 @@ function SetupForm() {
 
   const [role, setRole] = useState(session?.role ?? '');
   const [resumeText, setResumeText] = useState(session?.resumeText ?? '');
-  const [fileName, setFileName] = useState('');
+  // 텍스트 자소서(txt·md 파일, 예시, 이전에 넣은 글)의 표시 이름
+  const [fileName, setFileName] = useState(session?.resumeText ? '이전 자기소개서' : '');
   const [fileNotice, setFileNotice] = useState('');
   const [pdf, setPdf] = useState<PickedPdf | null>(null);
   const [readingFile, setReadingFile] = useState(false);
@@ -59,27 +56,66 @@ function SetupForm() {
   const resumeLength = resumeText.trim().length;
   const hasResume = pdf !== null || resumeLength >= MIN_RESUME_CHARS;
   const canSubmit = role.trim().length > 0 && hasResume && !submitting && !readingFile;
+  const pickedName = pdf ? pdf.fileName : resumeText ? fileName || '자기소개서' : '';
+  const textTooShort = !pdf && resumeText !== '' && resumeLength < MIN_RESUME_CHARS;
+
+  const clearResume = () => {
+    setPdf(null);
+    setResumeText('');
+    setFileName('');
+  };
 
   const pickFile = async (file: File) => {
     setFileNotice('');
     setError(null);
 
-    if (/\.(txt|md)$/i.test(file.name)) {
+    const applyText = (text: string) => {
       setPdf(null);
       setFileName(file.name);
-      setResumeText(await file.text());
+      setResumeText(text.slice(0, MAX_RESUME_CHARS));
+    };
+
+    if (/\.(txt|md)$/i.test(file.name)) {
+      applyText(await file.text());
       return;
     }
 
-    // txt·md가 아니면 PDF로 보고 검사한다 (hwp·docx 등은 "PDF가 아니에요"로 안내)
+    const isDoc = /\.(docx|hwpx?)$/i.test(file.name);
+    if (!isDoc && !/\.pdf$/i.test(file.name)) {
+      setFileNotice(UNSUPPORTED_FILE);
+      return;
+    }
+    if (file.size === 0) {
+      setFileNotice('빈 파일이에요. 다시 골라 주세요.');
+      return;
+    }
+
     setReadingFile(true);
     try {
+      // Word·한글은 브라우저에서 글자만 뽑아 글 자소서로 보낸다 (원본은 올리지 않음)
+      if (isDoc) {
+        if (file.size > MAX_DOC_BYTES) {
+          setFileNotice(`파일은 ${MAX_DOC_BYTES / (1024 * 1024)}MB까지 올릴 수 있어요.`);
+          return;
+        }
+        const { docKind, extractDocText, DocTextError } = await import('@/lib/docText');
+        try {
+          const text = extractDocText(docKind(file.name)!, new Uint8Array(await file.arrayBuffer()));
+          if (!text) setFileNotice('파일에서 글자를 찾지 못했어요. 글자가 들어 있는 파일인지 확인해 주세요.');
+          else applyText(text);
+        } catch (err) {
+          setFileNotice(err instanceof DocTextError ? err.message : '파일을 읽지 못했어요. 다시 골라 주세요.');
+        }
+        return;
+      }
+
       const result = await readPdf(file);
       if (typeof result === 'string') {
         setFileNotice(result);
         return;
       }
       setPdf(result);
+      setResumeText('');
       setFileName('');
     } catch {
       setFileNotice('파일을 읽지 못했어요. 다시 골라 주세요.');
@@ -94,7 +130,7 @@ function SetupForm() {
     if (file) void pickFile(file);
   };
 
-  const handleDrop = (e: DragEvent<HTMLLabelElement>) => {
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragging(false);
     const file = e.dataTransfer.files?.[0];
@@ -158,28 +194,19 @@ function SetupForm() {
 
       <div className="card">
         <div className="field">
-          <div className="field-row">
-            <span>자기소개서</span>
-            <button type="button" className="link-btn" onClick={() => {
-                setPdf(null);
-                setResumeText(SAMPLE_RESUME);
-              }}>
-              예시 자소서 넣기
-            </button>
-          </div>
+          <span>자기소개서</span>
 
-          {pdf ? (
+          {pickedName ? (
             <div className="file-chip">
-              <span className="dropzone-icon">📄</span>
-              <span className="file-chip-name">{pdf.fileName}</span>
-              <span className="muted small">{formatBytes(pdf.size)}</span>
-              <button type="button" className="link-btn" onClick={() => setPdf(null)} disabled={submitting}>
+              <span className="file-chip-name">{pickedName}</span>
+              <span className="muted small">{pdf ? formatBytes(pdf.size) : `${resumeLength}자`}</span>
+              <button type="button" className="link-btn" onClick={clearResume} disabled={submitting}>
                 빼기
               </button>
             </div>
           ) : (
-            <label
-              className={dragging ? 'dropzone dragging' : 'dropzone'}
+            <div
+              className="upload-row"
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragging(true);
@@ -187,38 +214,29 @@ function SetupForm() {
               onDragLeave={() => setDragging(false)}
               onDrop={handleDrop}
             >
-              <input type="file" accept=".pdf,application/pdf,.txt,.md" onChange={handleFile} hidden />
-              <span className="dropzone-icon">📄</span>
-              <span>
-                {readingFile ? 'PDF 확인하는 중…' : fileName || '자기소개서 PDF 올리기 (끌어다 놓거나 눌러서 선택)'}
+              <label className={dragging ? 'upload-btn dragging' : 'upload-btn'}>
+                <input type="file" accept=".pdf,application/pdf,.docx,.hwp,.hwpx,.txt,.md" onChange={handleFile} hidden />
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 16V4" />
+                  <path d="m6 10 6-6 6 6" />
+                  <path d="M5 20h14" />
+                </svg>
+                {readingFile ? '확인하는 중…' : '파일 올리기'}
+              </label>
+              <span className="muted small">
+                PDF·Word·한글·txt, 최대 {MAX_DOC_BYTES / (1024 * 1024)}MB (PDF는 {MAX_PDF_BYTES / (1024 * 1024)}MB)
               </span>
-              <span className="muted small">PDF 최대 {MAX_PDF_BYTES / (1024 * 1024)}MB · txt, md도 돼요</span>
-            </label>
+            </div>
           )}
           {fileNotice && (
             <p className="hint warn" role="alert">
               {fileNotice}
             </p>
           )}
-
-          {pdf ? (
-            <p className="hint">
-              AI가 PDF를 읽고 분석해서 질문을 만들어요. 글을 붙여넣으려면 PDF를 빼 주세요.
+          {textTooShort && (
+            <p className="hint warn" role="alert">
+              내용이 너무 짧아요. {MIN_RESUME_CHARS}자 이상인 파일을 올려 주세요.
             </p>
-          ) : (
-            <>
-              <textarea
-                rows={10}
-                value={resumeText}
-                maxLength={MAX_RESUME_CHARS}
-                onChange={(e) => setResumeText(e.target.value)}
-                placeholder="또는 자기소개서 내용을 붙여넣어 주세요."
-              />
-              <p className="hint">
-                {resumeLength}자
-                {resumeLength < MIN_RESUME_CHARS && ` · 최소 ${MIN_RESUME_CHARS}자 이상 입력해 주세요`}
-              </p>
-            </>
           )}
           <p className="hint">자기소개서는 질문을 만드는 데만 쓰고 서버에 저장하지 않아요.</p>
         </div>

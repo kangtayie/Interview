@@ -164,20 +164,19 @@ input[type='range'] { accent-color: var(--primary); }
 .segmented { display: inline-flex; background: var(--bg); padding: 4px; border-radius: 10px; gap: 4px; align-self: flex-start; }
 .seg { border: none; background: transparent; padding: 8px 16px; border-radius: 8px; font-weight: 600; color: var(--muted); }
 .seg.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
-.dropzone {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  padding: 18px;
-  border: 1.5px dashed #c9cede;
+.upload-row { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; }
+.upload-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 26px;
+  border: 1.5px solid var(--text);
   border-radius: 10px;
-  color: var(--muted);
-  font-size: 14px;
+  background: #fff;
+  color: var(--text);
+  font-size: 16px; font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: background 0.15s;
 }
-.dropzone:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
-.dropzone-icon { font-size: 20px; }
-.dropzone { flex-wrap: wrap; text-align: center; }
-.dropzone.dragging { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.upload-btn:hover, .upload-btn.dragging { background: var(--bg); }
 /* 고른 자소서 PDF (#22) */
 .file-chip {
   display: flex; align-items: center; gap: 10px;
@@ -285,6 +284,7 @@ input[type='range'] { accent-color: var(--primary); }
 .answer-wait { text-align: center; padding: 24px 0; }
 .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--primary); margin-left: 2px; vertical-align: -3px; animation: blink 0.8s step-end infinite; }
 @keyframes blink { 50% { opacity: 0; } }
+@keyframes pulse { 50% { opacity: 0.35; } }
 
 .answer-area { width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .mic-btn {
@@ -310,11 +310,14 @@ input[type='range'] { accent-color: var(--primary); }
 }
 .rec-row { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; }
-.timer { font-variant-numeric: tabular-nums; margin-left: auto; font-size: 18px; }
-.timer.over { color: var(--red); }
-.time-bar { height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; }
-.time-bar div { height: 100%; background: var(--green); transition: width 1s linear; }
-.time-bar div.over { background: var(--red); }
+.timer { margin-left: auto; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.timer b { font-size: 28px; font-weight: 800; color: var(--text); margin-right: 2px; }
+.timer.warn b { color: var(--orange); }
+.timer.urgent b { color: var(--red); animation: pulse 1s infinite; }
+.time-bar { height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; }
+.time-bar div { height: 100%; background: var(--primary); transition: width 1s linear, background 0.3s; }
+.time-bar.warn div { background: var(--orange); }
+.time-bar.urgent div { background: var(--red); }
 
 .log { max-height: calc(100vh - 140px); overflow: auto; }
 .log ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -392,7 +395,6 @@ input[type='range'] { accent-color: var(--primary); }
 /* 면접 화면: 받아쓰기 */
 .speech-interim { color: var(--muted); font-size: 14px; line-height: 1.5; }
 .speech-error { color: var(--red); font-size: 13px; }
-.speech-notice { color: var(--muted); font-size: 12px; }
 
 /* 지난 면접 목록 */
 .history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -421,6 +423,10 @@ input[type='range'] { accent-color: var(--primary); }
 }
 .sidebar .brand { padding: 4px 8px; }
 .app.collapsed .sidebar { display: none; }
+.side-search { display: flex; align-items: center; gap: 8px; margin-top: -8px; padding: 8px 10px; border-radius: 8px; color: var(--muted); cursor: text; }
+.side-search:hover, .side-search:focus-within { background: var(--primary-soft); }
+.side-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 14px; color: var(--text); }
+.side-search input::placeholder { color: var(--muted); }
 .side-section { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
 .side-section.grow { flex: 1; }
 .side-label { padding: 0 8px 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
