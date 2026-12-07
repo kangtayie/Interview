@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import StepIndicator, { STEPS } from '@/components/StepIndicator';
+import { HistoryProvider } from '@/context/HistoryContext';
 import { InterviewProvider, useInterview } from '@/context/InterviewContext';
 import { MediaProvider } from '@/context/MediaContext';
 
@@ -11,9 +12,11 @@ import { MediaProvider } from '@/context/MediaContext';
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <InterviewProvider>
-      <MediaProvider>
-        <Shell>{children}</Shell>
-      </MediaProvider>
+      <HistoryProvider>
+        <MediaProvider>
+          <Shell>{children}</Shell>
+        </MediaProvider>
+      </HistoryProvider>
     </InterviewProvider>
   );
 }
