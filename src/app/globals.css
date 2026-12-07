@@ -273,6 +273,14 @@ input[type='range'] { accent-color: var(--primary); }
   transition: transform 0.15s;
 }
 .mic-btn:hover .mic-icon { transform: scale(1.06); }
+.mic-icon.countdown {
+  color: #fff; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums;
+  animation: countdown-pop 1s ease-out;
+}
+@keyframes countdown-pop {
+  0% { transform: scale(1.25); opacity: 0.6; }
+  30% { transform: scale(1); opacity: 1; }
+}
 .rec-row { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: pulse 1s infinite; }
 .timer { font-variant-numeric: tabular-nums; margin-left: auto; font-size: 18px; }

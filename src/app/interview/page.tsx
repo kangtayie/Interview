@@ -9,6 +9,7 @@ import { useInterview } from '@/context/InterviewContext';
 import { useMedia } from '@/context/MediaContext';
 import { useInterviewerVoice, VOICE_ENGINE_LABELS } from '@/hooks/useInterviewerVoice';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { playGo, playTick } from '@/lib/beep';
 import { ANSWER_TIME_MS } from '@/schemas';
 import { getFollowUp } from '@/services/api';
 import type { Answer, InterviewSession } from '@/types';
@@ -20,7 +21,7 @@ import type { Answer, InterviewSession } from '@/types';
  *
  * 진행 단계
  * asking    : 면접관이 질문을 소리 내어 읽는 중 (AI 음성 → 브라우저 음성 → 글만, #11·#33)
- * ready     : 질문 끝, 답변 시작 대기 (TODO(#12): 준비 30초 타이머)
+ * ready     : 질문 끝, 3초 세고 저절로 답변 시작 (버튼을 누르면 바로 시작)
  * answering : 답변 중 (받아쓰기, 직접 고치거나 입력도 가능. TODO(#14): 녹화)
  * thinking  : 꼬리질문을 받아 오는 중 (POST /api/follow-up, #8·#17)
  * ending    : 마지막 질문 끝
@@ -29,6 +30,8 @@ type Phase = 'asking' | 'ready' | 'answering' | 'thinking' | 'ending';
 type Part = 'main' | 'follow';
 
 const ANSWER_SEC = ANSWER_TIME_MS / 1000;
+/** 질문을 다 읽은 뒤 답변이 저절로 시작되기까지 세는 초 */
+const COUNTDOWN_SEC = 3;
 const REACTIONS = ['네, 잘 들었습니다.', '알겠습니다.', '네, 감사합니다.', '좋습니다.'];
 
 /** 새로고침해도 이어서 할 수 있게, 아직 답하지 않은 첫 자리를 찾는다 */
@@ -76,6 +79,7 @@ function Interview({
   const [reaction, setReaction] = useState('');
   const [answerText, setAnswerText] = useState('');
   const [elapsed, setElapsed] = useState(0);
+  const [countdown, setCountdown] = useState(COUNTDOWN_SEC);
   const [saving, setSaving] = useState(false);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   // 받아쓴 문장을 이어 붙이고, 답변 완료 때 최신 글을 읽기 위해 ref에도 둔다
@@ -153,6 +157,7 @@ function Interview({
 
   const startAnswer = () => {
     // TODO(#14): 장비 점검에서 받은 stream으로 녹화 시작
+    playGo();
     changeAnswerText('');
     setPhase('answering');
     if (speech.supported) {
@@ -165,12 +170,37 @@ function Interview({
     }
   };
 
+  // 카운트다운 타이머가 항상 최신 startAnswer를 부르게 한다
+  const startAnswerRef = useRef(startAnswer);
+  useEffect(() => {
+    startAnswerRef.current = startAnswer;
+  });
+
+  // 질문을 다 읽으면 3, 2, 1을 "삡" 소리와 함께 세고, "삐-" 소리와 함께 저절로 답변을 시작한다
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    let left = COUNTDOWN_SEC;
+    playTick();
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        setCountdown(left);
+        playTick();
+        return;
+      }
+      clearInterval(timer);
+      startAnswerRef.current();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [phase]);
+
   /** 다음 질문을 읽기 시작 */
   const ask = (nextIndex: number, nextPart: Part) => {
     const reactionText = REACTIONS[(nextIndex + (nextPart === 'follow' ? 1 : 0)) % REACTIONS.length];
     spokenPrefixRef.current = reactionText;
     setReaction(reactionText);
     setTyped('');
+    setCountdown(COUNTDOWN_SEC);
     setIndex(nextIndex);
     setPart(nextPart);
     setPhase('asking');
@@ -286,9 +316,12 @@ function Interview({
 
           <div className="answer-area">
             {phase === 'ready' && (
-              <button className="mic-btn" onClick={startAnswer}>
-                <span className="mic-icon">🎤</span>
-                답변 시작
+              <button className="mic-btn" onClick={startAnswer} title="누르면 바로 답변을 시작해요">
+                <span key={countdown} className="mic-icon countdown" aria-live="assertive">
+                  {countdown}
+                </span>
+                {countdown}초 뒤 답변 시작
+                <span className="muted small">누르면 바로 시작해요</span>
               </button>
             )}
 
