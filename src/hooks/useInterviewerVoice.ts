@@ -90,14 +90,18 @@ class VoiceController {
   }
 }
 
+/** 브라우저 음성 속도. AI 음성(REALTIME_SPEED)과 같이 1.3배로 읽는다 */
+const BROWSER_RATE = 1.3;
+
 function speakBrowser(text: string, voice: SpeechSynthesisVoice, tone: VoiceTone): Promise<void> {
   return new Promise((resolve) => {
     const utter = new SpeechSynthesisUtterance(text);
     utter.voice = voice;
     utter.lang = voice.lang;
+    utter.rate = BROWSER_RATE;
     // 압박형 꼬리질문은 조금 빠르고 낮게
     if (tone === 'firm') {
-      utter.rate = 1.08;
+      utter.rate = BROWSER_RATE * 1.08;
       utter.pitch = 0.9;
     }
     utter.onend = () => resolve();
