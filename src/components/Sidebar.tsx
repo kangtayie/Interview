@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useHistory } from '@/context/HistoryContext';
 import { useInterview } from '@/context/InterviewContext';
+import { useStartNewInterview } from '@/lib/useStartNewInterview';
 
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
@@ -15,15 +16,14 @@ const shortDate = (iso: string) =>
 export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { session, reset } = useInterview();
+  const { session } = useInterview();
   const { items, ready, remove } = useHistory();
+  const startNewInterview = useStartNewInterview();
   const inProgress = session?.status === 'in_progress' ? session : null;
 
   const startNew = () => {
-    if (inProgress && !window.confirm('진행 중인 면접이 있어요. 새 면접을 시작할까요?')) return;
-    reset();
     onNavigate();
-    router.push('/setup');
+    startNewInterview();
   };
 
   const confirmRemove = async (id: string, role: string) => {
