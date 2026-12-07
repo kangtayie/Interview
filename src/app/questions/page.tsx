@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
 import { categoryClass } from '@/lib/category';
-import { generateQuestions } from '@/services/api';
+import { ApiRequestError, generateQuestions } from '@/services/api';
 import type { Question } from '@/types';
 
 export default function QuestionsPage() {
@@ -23,21 +23,33 @@ function Questions() {
 
   const [loading, setLoading] = useState(questions.length === 0);
   const [customText, setCustomText] = useState('');
+  /** 서버 안내 (예: 테스트 데이터로 답함) */
+  const [notice, setNotice] = useState<string | null>(null);
+  /** 질문 생성 실패 문구 */
+  const [error, setError] = useState<string | null>(null);
 
   // 질문을 받아 오고, 화면이 사라졌으면 결과를 버린다
   const fetchQuestions = () => {
     let alive = true;
-    generateQuestions(setup).then((qs) => {
-      if (!alive) return;
-      update({ questions: qs, selected: qs.filter((q) => q.recommended) });
-      setLoading(false);
-    });
+    generateQuestions(setup)
+      .then(({ questions: qs, notice: n }) => {
+        if (!alive) return;
+        update({ questions: qs, selected: qs.filter((q) => q.recommended) });
+        setNotice(n);
+        setLoading(false);
+      })
+      .catch((e: unknown) => {
+        if (!alive) return;
+        setError(e instanceof ApiRequestError ? e.message : '질문을 만들지 못했어요. 다시 시도해 주세요.');
+        setLoading(false);
+      });
     return () => {
       alive = false;
     };
   };
 
   const load = () => {
+    setError(null);
     setLoading(true);
     fetchQuestions();
   };
@@ -90,6 +102,23 @@ function Questions() {
     );
   }
 
+  if (error) {
+    return (
+      <div className="page center">
+        <h3>질문을 만들지 못했어요</h3>
+        <p className="muted">{error}</p>
+        <div className="actions">
+          <button className="btn ghost" onClick={() => router.push('/setup')}>
+            정보 수정
+          </button>
+          <button className="btn primary" onClick={load}>
+            다시 시도
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="page wide">
       <div className="page-head row">
@@ -98,6 +127,7 @@ function Questions() {
           <p>
             AI가 추천한 질문이 미리 선택돼 있어요. 연습하고 싶은 질문을 고르고 순서를 정하세요.
           </p>
+          {notice && <p className="hint warn">{notice}</p>}
         </div>
         <button className="btn ghost sm" onClick={load}>
           ↻ 다시 생성
