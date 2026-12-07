@@ -17,6 +17,8 @@ export const QUESTION_COUNT = 3;
 /** 준비·답변 시간 (PRD #12. 실제 역검 시간 확인 후 #32에서 조정) */
 export const PREP_TIME_MS = 30_000;
 export const ANSWER_TIME_MS = 90_000;
+/** "1분 자기소개" 질문의 답변 시간 */
+export const SELF_INTRO_TIME_MS = 60_000;
 
 export const MIN_RESUME_CHARS = 50;
 export const MAX_RESUME_CHARS = 10_000;
