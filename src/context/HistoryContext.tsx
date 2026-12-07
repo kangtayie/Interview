@@ -1,13 +1,13 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInterview } from '@/context/InterviewContext';
 import { deleteSession, listSessions, saveSession } from '@/lib/historyStore';
 import type { InterviewSession } from '@/types';
 
 /**
  * 지난 면접 목록을 화면끼리 공유한다 (사이드바, 지난 면접 화면).
- * 면접이 끝나면(status가 completed가 되면) 자동으로 저장한다.
+ * 면접이 끝나면(status가 in_progress에서 completed로 바뀌면) 자동으로 저장한다.
  */
 interface HistoryContextValue {
   /** 최근 것부터 */
@@ -36,9 +36,17 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     loadSafely().then(apply);
   }, [apply]);
 
-  // 면접이 끝나면 저장한다. 같은 id는 덮어쓰므로 여러 번 불려도 괜찮다
+  // 면접이 끝나는 순간(진행 중 → 끝남)에만 저장한다.
+  // 이미 끝난 면접을 불러온 경우에는 저장하지 않는다 (지운 기록이 새로고침으로 되살아나지 않게)
+  const prevSession = useRef(session);
   useEffect(() => {
-    if (session?.status !== 'completed') return;
+    const prev = prevSession.current;
+    prevSession.current = session;
+    const justCompleted =
+      session?.status === 'completed' &&
+      prev?.id === session.id &&
+      prev.status === 'in_progress';
+    if (!justCompleted) return;
     saveSession(session)
       .catch(() => {})
       .then(loadSafely)
