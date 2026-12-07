@@ -53,7 +53,7 @@ export function mockQuestions(role: string, resumeText: string): GeneratedQuesti
     { text: `${role}로서 입사 후 3년 안에 이루고 싶은 목표는 무엇인가요?`, intent: '성장 계획과 지원 동기' },
   ].map((q) => ({ ...q, source: null }));
 
-  // 자기소개 → 자소서 기반 → 나머지 일반 질문 순서로 5개
+  // 자기소개 → 자소서 기반 → 나머지 일반 질문 순서로 QUESTION_COUNT개
   const ordered = [general[0], ...fromResume, ...general.slice(1)].slice(0, QUESTION_COUNT);
   return ordered.map((q, i) => ({ id: `q${i + 1}`, ...q }));
 }
@@ -68,9 +68,10 @@ export function mockFollowUp(answerTranscript: string): string {
     .filter((w) => w.length >= 2);
   const keyword = words.sort((a, b) => b.length - a.length)[0];
 
+  // 압박형 꼬리질문
   return keyword
-    ? `방금 "${keyword}"라고 하셨는데, 그 부분에서 본인이 직접 한 일을 더 구체적으로 설명해 주시겠어요?`
-    : '방금 답변에서 가장 중요하다고 생각하는 경험 하나를 골라 더 자세히 말씀해 주시겠어요?';
+    ? `방금 "${keyword}"라고 하셨는데, 그건 팀이 한 일 아닌가요? 본인이 직접 한 일만 정확히 말씀해 보세요.`
+    : '지금 답변은 질문에 대한 답이 아닙니다. 실제로 겪은 사례 하나를 들어 다시 정확히 답해 보세요.';
 }
 
 // ─── 피드백 (POST /api/feedback, #13에서 사용) ────────

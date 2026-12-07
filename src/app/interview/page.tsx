@@ -16,7 +16,7 @@ import type { Answer, InterviewSession } from '@/types';
 /**
  * 면접 진행 (F3).
  *
- * 질문마다: 본 질문 → 답변 → 꼬리질문 → 답변, 이것을 질문 5개 동안 반복한다.
+ * 질문마다: 본 질문 → 답변 → 압박형 꼬리질문 → 답변, 이것을 질문 수(QUESTION_COUNT)만큼 반복한다.
  *
  * 진행 단계
  * asking    : 면접관이 질문을 소리 내어 읽는 중 (AI 음성 → 브라우저 음성 → 글만, #11·#33)
@@ -29,7 +29,10 @@ type Phase = 'asking' | 'ready' | 'answering' | 'thinking' | 'ending';
 type Part = 'main' | 'follow';
 
 const ANSWER_SEC = ANSWER_TIME_MS / 1000;
-const REACTIONS = ['네, 잘 들었습니다.', '알겠습니다.', '네, 감사합니다.', '좋습니다.'];
+/** 다음 본 질문 앞에 붙이는 말 */
+const REACTIONS = ['알겠습니다.', '네, 다음 질문입니다.', '네.'];
+/** 압박형 꼬리질문 앞에 붙이는 말. 칭찬·맞장구 없이 바로 짚는다 */
+const FOLLOW_REACTIONS = ['잠깐만요.', '그 부분 짚고 넘어가겠습니다.', '음, 그런데요.'];
 
 /** 새로고침해도 이어서 할 수 있게, 아직 답하지 않은 첫 자리를 찾는다 */
 function findResumePoint(session: InterviewSession): { index: number; part: Part } | null {
@@ -114,7 +117,7 @@ function Interview({
 
     const prefix = spokenPrefixRef.current;
     void voice
-      .speak(prefix ? `${prefix} ${questionText}` : questionText)
+      .speak(prefix ? `${prefix} ${questionText}` : questionText, part === 'follow' ? 'firm' : 'calm')
       .catch(() => undefined)
       .finally(() => {
         spokenDone = true;
@@ -126,7 +129,7 @@ function Interview({
       clearInterval(timer);
       voice.cancel();
     };
-  }, [phase, questionText, voice]);
+  }, [phase, questionText, voice, part]);
 
   // 답변 시간
   useEffect(() => {
@@ -167,7 +170,8 @@ function Interview({
 
   /** 다음 질문을 읽기 시작 */
   const ask = (nextIndex: number, nextPart: Part) => {
-    const reactionText = REACTIONS[(nextIndex + (nextPart === 'follow' ? 1 : 0)) % REACTIONS.length];
+    const list = nextPart === 'follow' ? FOLLOW_REACTIONS : REACTIONS;
+    const reactionText = list[nextIndex % list.length];
     spokenPrefixRef.current = reactionText;
     setReaction(reactionText);
     setTyped('');

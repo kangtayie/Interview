@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { findKoreanVoice } from '@/lib/koreanVoice';
-import { RealtimeVoice } from '@/lib/realtimeVoice';
+import { RealtimeVoice, type VoiceTone } from '@/lib/realtimeVoice';
 import { getRealtimeToken } from '@/services/api';
 
 /**
@@ -58,11 +58,11 @@ class VoiceController {
     this.onEngine(engine);
   }
 
-  async speak(text: string): Promise<void> {
+  async speak(text: string, tone: VoiceTone = 'calm'): Promise<void> {
     await this.prepare();
     if (this.engine === 'realtime' && this.rt?.alive) {
       try {
-        return await this.rt.speak(text);
+        return await this.rt.speak(text, tone);
       } catch (err) {
         console.warn('[voice] AI 음성 실패, 브라우저 음성으로 바꿔요', err);
         this.rt?.close();
@@ -73,7 +73,7 @@ class VoiceController {
       this.rt = null;
       await this.useBrowser();
     }
-    if (this.engine === 'browser' && this.browserVoice) return speakBrowser(text, this.browserVoice);
+    if (this.engine === 'browser' && this.browserVoice) return speakBrowser(text, this.browserVoice, tone);
   }
 
   cancel() {
@@ -90,11 +90,16 @@ class VoiceController {
   }
 }
 
-function speakBrowser(text: string, voice: SpeechSynthesisVoice): Promise<void> {
+function speakBrowser(text: string, voice: SpeechSynthesisVoice, tone: VoiceTone): Promise<void> {
   return new Promise((resolve) => {
     const utter = new SpeechSynthesisUtterance(text);
     utter.voice = voice;
     utter.lang = voice.lang;
+    // 압박형 꼬리질문은 조금 빠르고 낮게
+    if (tone === 'firm') {
+      utter.rate = 1.08;
+      utter.pitch = 0.9;
+    }
     utter.onend = () => resolve();
     utter.onerror = () => resolve();
     speechSynthesis.speak(utter);

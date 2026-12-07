@@ -44,8 +44,8 @@ async function postJson(url: string, body: unknown): Promise<unknown> {
 }
 
 /**
- * 직무와 자소서로 면접 질문 5개를 받는다 (POST /api/questions)
- * @returns questions: 질문 5개, notice: 화면에 보여 줄 안내(없으면 null)
+ * 직무와 자소서로 면접 질문 3개를 받는다 (POST /api/questions)
+ * @returns questions: 질문 3개, notice: 화면에 보여 줄 안내(없으면 null)
  */
 export async function generateQuestions(
   role: string,
@@ -58,7 +58,7 @@ export async function generateQuestions(
 }
 
 /** 꼬리질문을 못 받았을 때 면접이 멈추지 않게 쓰는 문장 */
-const OFFLINE_FOLLOW_UP = '방금 말씀하신 부분에서, 본인이 직접 맡았던 역할을 더 구체적으로 설명해 주시겠어요?';
+const OFFLINE_FOLLOW_UP = '방금 말씀하신 것 중에 본인이 직접 한 일은 정확히 뭐였죠? 팀이 한 일 말고 본인 기여만 말씀해 보세요.';
 
 /**
  * 본 답변을 듣고 꼬리질문 1개를 받는다 (POST /api/follow-up).
