@@ -421,6 +421,10 @@ input[type='range'] { accent-color: var(--primary); }
 }
 .sidebar .brand { padding: 4px 8px; }
 .app.collapsed .sidebar { display: none; }
+.side-search { display: flex; align-items: center; gap: 8px; margin-top: -8px; padding: 8px 10px; border-radius: 8px; color: var(--muted); cursor: text; }
+.side-search:hover, .side-search:focus-within { background: var(--primary-soft); }
+.side-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 14px; color: var(--text); }
+.side-search input::placeholder { color: var(--muted); }
 .side-section { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
 .side-section.grow { flex: 1; }
 .side-label { padding: 0 8px 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
