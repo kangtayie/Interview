@@ -3,13 +3,17 @@
  *
  * 화면 컴포넌트는 이 파일의 함수만 호출한다.
  * - generateQuestions: 서버 `POST /api/questions`를 부른다.
- * - getFollowUp: 아직 화면 안의 임시 목업이다. 꼬리질문 API(#8)가 생기면 서버 호출로 바꾼다.
+ * - getFollowUp: 서버 `POST /api/follow-up`을 부른다.
  *
  * ⚠️ API 키는 절대 화면 코드에 두지 않는다. 키는 서버(`src/server`, `/api/*`)에서만 읽는다.
  */
 
-import { ApiErrorSchema, QuestionsResponseSchema } from '@/schemas';
-import type { GeneratedQuestion, QuestionsRequest } from '@/types';
+import {
+  ApiErrorSchema,
+  FollowUpResponseSchema,
+  QuestionsResponseSchema,
+} from '@/schemas';
+import type { FollowUpRequest, GeneratedQuestion, QuestionsRequest } from '@/types';
 
 /** 서버가 돌려준 에러 문구를 담는다. 화면은 message를 그대로 보여 주면 된다 */
 export class ApiRequestError extends Error {}
@@ -51,27 +55,34 @@ export async function generateQuestions(
   return { questions: parsed.data.questions, notice: parsed.data.meta.notice };
 }
 
-const TEMP_FOLLOW_UPS = [
-  '방금 말씀하신 부분에서, 본인이 직접 맡았던 역할을 더 구체적으로 설명해 주시겠어요?',
-  '그때 다른 선택지는 없었나요? 왜 그 방법을 선택하셨는지 궁금합니다.',
-  '그 결과를 수치로 표현한다면 어느 정도였나요?',
-  '같은 상황이 다시 온다면 무엇을 다르게 하시겠어요?',
-];
+/** 꼬리질문을 못 받았을 때 면접이 멈추지 않게 쓰는 문장 */
+const OFFLINE_FOLLOW_UP = '방금 말씀하신 부분에서, 본인이 직접 맡았던 역할을 더 구체적으로 설명해 주시겠어요?';
 
 /**
- * 본 답변을 듣고 꼬리질문 1개를 받는다.
- * TODO(#8): POST /api/follow-up 호출로 바꾼다 (서버 mock은 `server/mock.ts`의 mockFollowUp)
+ * 본 답변을 듣고 꼬리질문 1개를 받는다 (POST /api/follow-up).
+ * 면접 도중이므로 서버에 닿지 못해도 오류를 던지지 않고 기본 문장으로 이어 간다.
  *
- * @returns followUp: 꼬리질문, latencyMs: 받아 오는 데 걸린 시간
+ * @returns followUp: 꼬리질문, latencyMs: 받아 오는 데 걸린 시간 (#25), notice: 화면 안내
  */
 export async function getFollowUp(
+  role: string,
   question: GeneratedQuestion,
-): Promise<{ followUp: string; latencyMs: number }> {
+  answerTranscript: string,
+): Promise<{ followUp: string; latencyMs: number; notice: string | null }> {
   const started = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 700));
-  const index = Number(question.id.replace(/\D/g, '')) || 0;
+  const request: FollowUpRequest = { role, question, answerTranscript };
+  const latency = () => Math.round(performance.now() - started);
+  try {
+    const parsed = FollowUpResponseSchema.safeParse(await postJson('/api/follow-up', request));
+    if (parsed.success) {
+      return { followUp: parsed.data.followUp, latencyMs: latency(), notice: parsed.data.meta.notice };
+    }
+  } catch {
+    // 아래 기본 문장으로
+  }
   return {
-    followUp: TEMP_FOLLOW_UPS[index % TEMP_FOLLOW_UPS.length],
-    latencyMs: Math.round(performance.now() - started),
+    followUp: OFFLINE_FOLLOW_UP,
+    latencyMs: latency(),
+    notice: '서버와 연결하지 못해 이번 꼬리질문은 기본 문장으로 대신했어요.',
   };
 }

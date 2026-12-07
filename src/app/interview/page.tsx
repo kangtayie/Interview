@@ -21,7 +21,7 @@ import type { Answer, InterviewSession } from '@/types';
  * asking    : 면접관이 질문 중 (지금은 타이핑 효과. TODO(#11): 음성으로 읽기)
  * ready     : 질문 끝, 답변 시작 대기 (TODO(#12): 준비 30초 타이머)
  * answering : 답변 중 (받아쓰기, 직접 고치거나 입력도 가능. TODO(#14): 녹화)
- * thinking  : 꼬리질문을 받아 오는 중
+ * thinking  : 꼬리질문을 받아 오는 중 (POST /api/follow-up, #8·#17)
  * ending    : 마지막 질문 끝
  */
 type Phase = 'asking' | 'ready' | 'answering' | 'thinking' | 'ending';
@@ -80,6 +80,7 @@ function Interview({
   // 받아쓴 문장을 이어 붙이고, 답변 완료 때 최신 글을 읽기 위해 ref에도 둔다
   const answerTextRef = useRef('');
   const speech = useSpeechRecognition();
+  const [notice, setNotice] = useState<string | null>(null);
   const logEndRef = useRef<HTMLDivElement>(null);
 
   const turn = turns[index];
@@ -166,7 +167,12 @@ function Interview({
       updateTurn(index, { answer });
       setPhase('thinking');
       setReaction('');
-      const { followUp, latencyMs } = await getFollowUp(turn.question);
+      const { followUp, latencyMs, notice: followUpNotice } = await getFollowUp(
+        session!.role,
+        turn.question,
+        answer.transcript,
+      );
+      setNotice(followUpNotice);
       updateTurn(index, { followUp: { question: followUp, answer: null, latencyMs } });
       ask(index, 'follow');
       return;
@@ -240,6 +246,7 @@ function Interview({
               </div>
             )}
             {phase === 'thinking' && <p className="muted small">면접관이 답변을 듣고 있어요…</p>}
+            {notice && phase !== 'thinking' && <p className="muted small">{notice}</p>}
           </div>
 
           <div className="answer-area">
