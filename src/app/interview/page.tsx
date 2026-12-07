@@ -256,7 +256,7 @@ function Interview({
         <div className="progress-bar">
           <div style={{ width: `${(answeredCount / turns.length) * 100}%` }} />
         </div>
-        <button className="btn ghost sm" onClick={quit}>
+        <button className="btn sm" onClick={quit}>
           면접 종료
         </button>
       </div>

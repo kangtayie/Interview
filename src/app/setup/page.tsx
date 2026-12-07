@@ -136,12 +136,12 @@ function SetupForm() {
 
       {error && <p className="hint warn">{error}</p>}
 
-      <div className="actions">
-        <button type="button" className="btn ghost" onClick={() => router.push('/')}>
-          이전
+      <div className="actions split">
+        <button type="button" className="btn" onClick={() => router.push('/')}>
+          ← 이전
         </button>
         <button type="submit" className="btn primary" disabled={!canSubmit}>
-          {submitting ? '질문 만드는 중…' : '질문 만들고 장비 점검하기 →'}
+          {submitting ? '질문 만드는 중…' : '다음 →'}
         </button>
       </div>
     </form>
