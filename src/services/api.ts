@@ -9,8 +9,17 @@
  *    프론트는 우리 백엔드 엔드포인트만 호출하는 구조로 가야 합니다.
  */
 
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+import type {
+  EvaluationResult,
+  FeedbackItem,
+  InterviewSetup,
+  InterviewerResponse,
+  Question,
+  Turn,
+} from '@/types';
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const pick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
 const ROLE_QUESTIONS = [
   '{role} 직무에 필요한 핵심 역량이 무엇이라고 생각하고, 본인은 그 역량을 어떻게 갖췄나요?',
@@ -36,14 +45,14 @@ const FOLLOW_UPS = [
 
 const REACTIONS = ['네, 잘 들었습니다.', '알겠습니다.', '네, 감사합니다.', '좋습니다.'];
 
-function fill(template, { company, role }) {
+function fill(template: string, { company, role }: Pick<InterviewSetup, 'company' | 'role'>) {
   return template
     .replaceAll('{company}', company || '저희 회사')
     .replaceAll('{role}', role || '해당');
 }
 
 /** 자소서에서 질문 근거로 쓸 만한 문장을 뽑는다 (목업용 단순 규칙) */
-function extractSentences(text) {
+function extractSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((s) => s.trim())
@@ -55,36 +64,35 @@ function extractSentences(text) {
  * TODO(API): POST /api/questions  { company, role, interviewType, resumeText, count }
  *            → LLM이 자소서를 분석해 질문 후보 + 근거 문장 + 추천 여부를 반환
  *
- * @returns {Promise<Array<{id, category, text, source, recommended}>>}
  */
-export async function generateQuestions(setup) {
+export async function generateQuestions(setup: InterviewSetup): Promise<Question[]> {
   await delay(1400);
 
   const { interviewType, resumeText, count } = setup;
   const sentences = extractSentences(resumeText || '');
 
-  const resumeQs = sentences.slice(0, 4).map((s, i) => ({
+  const resumeQs: Question[] = sentences.slice(0, 4).map((s, i) => ({
     id: `resume-${i}`,
     category: '자소서 기반',
     text: `자기소개서에 "${s.length > 50 ? s.slice(0, 50) + '…' : s}"라고 쓰셨는데, 구체적으로 어떤 상황이었는지 설명해 주시겠어요?`,
     source: s,
   }));
 
-  const roleQs = ROLE_QUESTIONS.map((t, i) => ({
+  const roleQs: Question[] = ROLE_QUESTIONS.map((t, i) => ({
     id: `role-${i}`,
     category: '직무',
     text: fill(t, setup),
     source: null,
   }));
 
-  const personalityQs = PERSONALITY_QUESTIONS.map((t, i) => ({
+  const personalityQs: Question[] = PERSONALITY_QUESTIONS.map((t, i) => ({
     id: `personality-${i}`,
     category: '인성',
     text: fill(t, setup),
     source: null,
   }));
 
-  let pool;
+  let pool: Question[];
   if (interviewType === 'personality') pool = [...resumeQs, ...personalityQs, ...roleQs.slice(0, 1)];
   else if (interviewType === 'role') pool = [...resumeQs, ...roleQs, ...personalityQs.slice(0, 2)];
   else pool = [...personalityQs.slice(0, 2), ...resumeQs, ...roleQs, ...personalityQs.slice(2)];
@@ -99,9 +107,18 @@ export async function generateQuestions(setup) {
  *            → LLM 면접관의 리액션 문장, (선택) 꼬리질문
  *            음성 기능 연결 시: 답변은 STT 결과 텍스트, 반환 문장은 TTS로 재생
  *
- * @returns {Promise<{reaction: string, followUp: string|null}>}
  */
-export async function getInterviewerResponse({ question, answer, turnIndex }) {
+export async function getInterviewerResponse({
+  question,
+  answer,
+  turnIndex,
+}: {
+  setup: InterviewSetup;
+  question: Question;
+  answer: string;
+  turnIndex: number;
+  history: Turn[];
+}): Promise<InterviewerResponse> {
   await delay(900);
 
   // 목업 규칙: 꼬리질문이 아닌 질문에, 답변이 어느 정도 있으면 두 번에 한 번 꼬리질문
@@ -118,19 +135,23 @@ export async function getInterviewerResponse({ question, answer, turnIndex }) {
  * TODO(API): POST /api/interview/evaluate  { setup, turns }
  *            → 질문별 점수/강점/개선점 + 종합 평가
  *
- * @returns {Promise<{overall, summary, items: Array<{id, score, strengths, improvements}>}>}
  */
-export async function evaluateInterview({ turns }) {
+export async function evaluateInterview({
+  turns,
+}: {
+  setup: InterviewSetup;
+  turns: Turn[];
+}): Promise<EvaluationResult> {
   await delay(1600);
 
-  const items = turns.map((t) => {
+  const items: FeedbackItem[] = turns.map((t) => {
     const len = t.answer.length;
     let score = len === 0 ? 0 : Math.min(92, 45 + Math.round(len / 5));
     if (t.durationSec > 120) score -= 5;
     score = Math.max(0, score);
 
-    const strengths = [];
-    const improvements = [];
+    const strengths: string[] = [];
+    const improvements: string[] = [];
     if (len === 0) {
       improvements.push('답변이 비어 있습니다. 짧더라도 핵심을 먼저 말하는 연습을 해보세요.');
     } else {

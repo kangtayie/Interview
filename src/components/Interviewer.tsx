@@ -3,9 +3,11 @@
  * TODO(음성/아바타): 나중에 TTS 재생 상태에 맞춰 speaking을 켜고 끄거나,
  *                   이 자리를 영상/3D 아바타 컴포넌트로 교체
  */
-export default function Interviewer({ status }) {
+export type InterviewerStatus = 'speaking' | 'listening' | 'thinking' | 'idle';
+
+export default function Interviewer({ status }: { status: InterviewerStatus }) {
   const speaking = status === 'speaking';
-  const label = {
+  const label: string = {
     speaking: '질문하는 중',
     listening: '듣는 중',
     thinking: '생각하는 중',

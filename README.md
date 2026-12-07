@@ -1,7 +1,7 @@
-# AI 모의면접 — 프론트엔드 MVP
+# AI 모의면접 MVP
 
-자소서 기반 예상 질문 생성 → 질문 선택 → 가상 면접관과 면접 → 피드백까지의 **화면 흐름**을 구현한 프론트엔드입니다.
-AI/음성 기능은 모두 목업(mock)이며, API 키 없이 동작합니다.
+자소서 기반 예상 질문 생성 → 질문 선택 → 가상 면접관과 면접 → 피드백까지의 **화면 흐름**을 구현한 Next.js + TypeScript 앱입니다.
+AI/음성 기능은 모두 목업(mock)이며, API 키 없이 동작합니다. 앞으로 만들 기능과 구조는 [PRD.md](PRD.md)를 보세요.
 
 ## 팀원용 시작 가이드
 
@@ -9,7 +9,7 @@ AI/음성 기능은 모두 목업(mock)이며, API 키 없이 동작합니다.
 
 - **레포 접근 권한**: private 레포라 초대를 받아야 합니다. GitHub 메일로 온 초대를 수락하세요.
 - **Git**: https://git-scm.com
-- **Node.js 18 이상** (LTS 권장): https://nodejs.org — 설치 후 `node -v`로 확인
+- **Node.js 20.9 이상** (LTS 권장): https://nodejs.org — 설치 후 `node -v`로 확인
 
 ### 1. 처음 한 번: 코드 받고 실행
 
@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-브라우저에서 http://localhost:5173 을 열면 됩니다. 종료는 터미널에서 `Ctrl + C`.
+브라우저에서 http://localhost:3000 을 열면 됩니다. 종료는 터미널에서 `Ctrl + C`.
 
 > 테스트용 자소서는 `samples/` 폴더에 있습니다. `/setup` 화면에서 txt 파일을 업로드하거나 내용을 붙여넣어 보세요.
 
@@ -42,16 +42,17 @@ git push -u origin 7-feat/작업내용
 ```
 
 - 푸시하기 전에 `git status`로 올라갈 파일을 확인하세요.
-- `node_modules/`, `dist/`, `.env`는 `.gitignore`로 제외되어 있으니 올리지 않습니다.
-- PR은 CI(커밋 메시지·빌드·라벨/담당자 검사)가 모두 ✅여야 머지합니다.
+- `node_modules/`, `.next/`, `.env*`는 `.gitignore`로 제외되어 있으니 올리지 않습니다.
+- PR은 CI(커밋 메시지·린트·빌드·라벨/담당자 검사)가 모두 ✅여야 머지합니다.
 
 ### 기타 명령어
 
 | 명령어 | 설명 |
 | --- | --- |
 | `npm run dev` | 개발 서버 실행 (저장하면 화면 자동 갱신) |
-| `npm run build` | 배포용 빌드 → `dist/` 생성 |
-| `npm run preview` | 빌드 결과를 로컬에서 미리보기 |
+| `npm run build` | 배포용 빌드 (타입 검사 포함) → `.next/` 생성 |
+| `npm run start` | 빌드 결과를 로컬에서 실행 |
+| `npm run lint` | ESLint 검사 |
 
 ## 화면 흐름
 
@@ -67,23 +68,26 @@ git push -u origin 7-feat/작업내용
 
 ```
 src/
-  services/api.js            ← AI 호출 지점 (지금은 전부 목업)
+  app/                       ← 화면(경로) — page.tsx 하나가 화면 하나
+    layout.tsx               ← 공통 레이아웃 (상단 바, 진행 단계)
+    setup/ questions/ interview/ result/
+  services/api.ts            ← AI 호출 지점 (지금은 전부 목업)
   context/InterviewContext   ← 페이지 간 공유 상태 (sessionStorage 저장)
-  components/Interviewer.jsx ← 가상 면접관 (추후 TTS/아바타 연결 지점)
-  pages/                     ← Home, Setup, Questions, Interview, Result
+  components/Interviewer.tsx ← 가상 면접관 (추후 TTS/아바타 연결 지점)
+  types.ts                   ← 화면·서비스 공통 타입
 ```
 
 ## 나중에 실제 기능 붙이는 곳
 
 코드에서 `TODO(API)`, `TODO(음성)`으로 검색하면 연결 지점이 모두 나옵니다.
 
-- **질문 생성** — `services/api.js` `generateQuestions()`
-- **면접관 반응/꼬리질문** — `services/api.js` `getInterviewerResponse()`
-- **평가** — `services/api.js` `evaluateInterview()`
-- **자소서 PDF/DOCX 파싱** — `pages/Setup.jsx` `handleFile()`
-- **음성 (TTS·STT)** — `pages/Interview.jsx`의 타이핑 효과(→ TTS), `startAnswer`/`finishAnswer`(→ 녹음·STT)
+- **질문 생성** — `services/api.ts` `generateQuestions()`
+- **면접관 반응/꼬리질문** — `services/api.ts` `getInterviewerResponse()`
+- **평가** — `services/api.ts` `evaluateInterview()`
+- **자소서 PDF/DOCX 파싱** — `app/setup/page.tsx` `handleFile()`
+- **음성 (TTS·STT)** — `app/interview/page.tsx`의 타이핑 효과(→ TTS), `startAnswer`/`finishAnswer`(→ 녹음·STT)
 
 함수의 입력/반환 형태만 유지하면 화면 코드는 고칠 필요가 없습니다.
 
-> ⚠️ API 키는 프론트엔드 코드나 `.env`(VITE_ 접두사)에 넣지 마세요. 브라우저에 그대로 노출됩니다.
-> 키는 백엔드(또는 서버리스 함수)에 두고, 프론트는 그 엔드포인트만 호출하세요.
+> ⚠️ API 키는 클라이언트 코드나 `NEXT_PUBLIC_` 접두사 환경변수에 넣지 마세요. 브라우저에 그대로 노출됩니다.
+> 키는 로컬은 `.env.local`, 배포는 Vercel 환경변수에 두고, 서버 코드(`/api/*` 라우트)에서만 읽으세요.

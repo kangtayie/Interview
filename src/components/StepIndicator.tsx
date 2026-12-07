@@ -5,7 +5,7 @@ const STEPS = [
   { path: '/result', label: '피드백' },
 ];
 
-export default function StepIndicator({ pathname }) {
+export default function StepIndicator({ pathname }: { pathname: string }) {
   const current = STEPS.findIndex((s) => s.path === pathname);
 
   return (

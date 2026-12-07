@@ -2,7 +2,7 @@
 #
 #   1) 커밋 메시지가 컨벤션을 지키는가 — 로컬 훅을 안 깐 사람의 커밋도 여기서 잡힌다
 #   2) 민감 파일(.env)이 저장소에 섞여 들어오지 않았는가
-#   3) 프런트가 빌드되는가
+#   3) 린트·빌드가 통과하는가
 name: CI
 
 on:
@@ -50,5 +50,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: 린트
+        run: npm run lint
       - name: 빌드
         run: npm run build
