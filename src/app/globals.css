@@ -119,7 +119,6 @@ input, textarea { font: inherit; color: inherit; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn.primary:hover:not(:disabled) { background: #2f4de0; }
-.btn.ghost { background: transparent; }
 .btn.lg { padding: 15px 28px; font-size: 16px; }
 .btn.sm { padding: 7px 14px; font-size: 13px; }
 .btn.block { width: 100%; }

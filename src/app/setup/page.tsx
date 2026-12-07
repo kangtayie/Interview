@@ -137,7 +137,7 @@ function SetupForm() {
       {error && <p className="hint warn">{error}</p>}
 
       <div className="actions split">
-        <button type="button" className="btn ghost" onClick={() => router.push('/')}>
+        <button type="button" className="btn" onClick={() => router.push('/')}>
           ← 이전
         </button>
         <button type="submit" className="btn primary" disabled={!canSubmit}>

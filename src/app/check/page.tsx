@@ -71,7 +71,7 @@ function Check() {
       </div>
 
       <div className="actions split">
-        <button className="btn ghost" onClick={() => router.push('/setup')}>
+        <button className="btn" onClick={() => router.push('/setup')}>
           ← 이전
         </button>
         <button className="btn primary" onClick={() => router.push('/interview')} disabled={!allOn}>

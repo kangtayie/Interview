@@ -17,7 +17,7 @@ export default function HistoryDetailPage() {
       <div className="page center">
         <h2>면접 기록을 찾을 수 없어요</h2>
         <p className="muted">지워졌거나 다른 브라우저에서 한 면접일 수 있어요.</p>
-        <Link href="/history" className="btn ghost">
+        <Link href="/history" className="btn">
           지난 면접 목록
         </Link>
       </div>
