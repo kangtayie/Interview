@@ -355,3 +355,8 @@ input[type='range'] { accent-color: var(--primary); }
 @media (max-width: 900px) {
   .camera-preview.self-view { width: 112px; top: 12px; right: 12px; }
 }
+
+/* 면접 화면: 받아쓰기 */
+.speech-interim { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.speech-error { color: var(--red); font-size: 13px; }
+.speech-notice { color: var(--muted); font-size: 12px; }
