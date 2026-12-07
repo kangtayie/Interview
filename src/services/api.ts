@@ -15,7 +15,13 @@ import {
   QuestionsResponseSchema,
   RealtimeTokenResponseSchema,
 } from '@/schemas';
-import type { FollowUpRequest, GeneratedQuestion, QuestionsRequest, RealtimeTokenResponse } from '@/types';
+import type {
+  FollowUpRequest,
+  GeneratedQuestion,
+  QuestionsRequest,
+  RealtimeTokenResponse,
+  ResumeInput,
+} from '@/types';
 
 /** 서버가 돌려준 에러 문구를 담는다. 화면은 message를 그대로 보여 주면 된다 */
 export class ApiRequestError extends Error {}
@@ -44,14 +50,15 @@ async function postJson(url: string, body: unknown): Promise<unknown> {
 }
 
 /**
- * 직무와 자소서로 면접 질문 3개를 받는다 (POST /api/questions)
+ * 직무와 자소서(글 또는 PDF)로 면접 질문 3개를 받는다 (POST /api/questions)
+ * PDF는 이 요청 본문에만 담기고 서버·OpenAI에 저장되지 않는다 (#22)
  * @returns questions: 질문 3개, notice: 화면에 보여 줄 안내(없으면 null)
  */
 export async function generateQuestions(
   role: string,
-  resumeText: string,
+  resume: ResumeInput,
 ): Promise<{ questions: GeneratedQuestion[]; notice: string | null }> {
-  const request: QuestionsRequest = { role, resume: { kind: 'text', text: resumeText } };
+  const request: QuestionsRequest = { role, resume };
   const parsed = QuestionsResponseSchema.safeParse(await postJson('/api/questions', request));
   if (!parsed.success) throw new ApiRequestError(NETWORK_ERROR_MESSAGE);
   return { questions: parsed.data.questions, notice: parsed.data.meta.notice };

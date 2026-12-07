@@ -14,6 +14,8 @@ import type { z } from 'zod';
 const API = 'https://api.openai.com/v1';
 
 export const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL?.trim() || 'gpt-5.4-mini';
+/** 자소서(글·PDF)를 읽고 분석해 질문을 만드는 모델 (#22) */
+export const RESUME_MODEL = process.env.OPENAI_RESUME_MODEL?.trim() || 'gpt-6-sol';
 export const REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL?.trim() || 'gpt-realtime-2.1-mini';
 export const REALTIME_VOICE = process.env.OPENAI_REALTIME_VOICE?.trim() || 'marin';
 /** 면접관 음성 속도 (0.25~1.5, 기본 1.0). 기본 속도는 면접 진행이 늘어져 1.3배로 읽는다 */
@@ -52,10 +54,14 @@ async function post(path: string, body: unknown, timeoutMs: number): Promise<unk
 
 type ReasoningEffort = 'none' | 'minimal' | 'low' | 'medium';
 
+/** 사용자 메시지에 붙여 보낼 PDF. 서버에 저장하지 않고 요청 본문에만 담는다 */
+export type PdfInput = { fileName: string; base64: string };
+
 /**
  * 정해진 JSON 모양으로 답을 받는다 (Responses API Structured Outputs).
  * @param jsonSchema OpenAI에 보낼 JSON 스키마 (strict: 모든 칸 required, additionalProperties false)
  * @param zodSchema 받은 결과를 한 번 더 검사할 zod 스키마
+ * @param pdf 함께 읽힐 PDF. Files API로 올리지 않고 base64로 바로 넣는다 (OpenAI에 파일이 남지 않게)
  */
 export async function createStructured<T>(options: {
   name: string;
@@ -66,17 +72,30 @@ export async function createStructured<T>(options: {
   effort: ReasoningEffort;
   timeoutMs: number;
   maxOutputTokens?: number;
+  model?: string;
+  pdf?: PdfInput;
 }): Promise<T> {
+  const userContent = options.pdf
+    ? [
+        {
+          type: 'input_file',
+          filename: options.pdf.fileName,
+          file_data: `data:application/pdf;base64,${options.pdf.base64}`,
+        },
+        { type: 'input_text', text: options.user },
+      ]
+    : options.user;
+
   const data = (await post(
     '/responses',
     {
-      model: TEXT_MODEL,
+      model: options.model ?? TEXT_MODEL,
       reasoning: { effort: options.effort },
       max_output_tokens: options.maxOutputTokens ?? 2000,
       store: false,
       input: [
         { role: 'system', content: options.system },
-        { role: 'user', content: options.user },
+        { role: 'user', content: userContent },
       ],
       text: {
         format: { type: 'json_schema', name: options.name, strict: true, schema: options.jsonSchema },
