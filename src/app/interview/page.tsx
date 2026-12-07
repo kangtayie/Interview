@@ -5,143 +5,148 @@ import { useRouter } from 'next/navigation';
 import Interviewer, { type InterviewerStatus } from '@/components/Interviewer';
 import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
-import { categoryClass } from '@/lib/category';
-import { getInterviewerResponse } from '@/services/api';
-import type { Question, Turn } from '@/types';
-
-type Phase = 'asking' | 'ready' | 'answering' | 'thinking' | 'ending';
-
-const RECOMMENDED_SEC = 90;
+import { ANSWER_TIME_MS } from '@/schemas';
+import { getFollowUp } from '@/services/api';
+import type { Answer, InterviewSession } from '@/types';
 
 /**
+ * 면접 진행 (F3).
+ *
+ * 질문마다: 본 질문 → 답변 → 꼬리질문 → 답변, 이것을 질문 5개 동안 반복한다.
+ *
  * 진행 단계
- * asking    : 면접관이 질문 중 (지금은 타이핑 효과, 추후 TTS 재생)
- * ready     : 질문 끝, 답변 시작 대기
- * answering : 답변 중 (지금은 텍스트 입력, 추후 마이크 녹음 + STT)
- * thinking  : 면접관이 답변을 듣고 반응/꼬리질문 생성 중 (API 호출)
- * ending    : 마지막 질문 종료
+ * asking    : 면접관이 질문 중 (지금은 타이핑 효과. TODO(#11): 음성으로 읽기)
+ * ready     : 질문 끝, 답변 시작 대기 (TODO(#12): 준비 30초 타이머)
+ * answering : 답변 중 (지금은 직접 입력. TODO(#14·#15): 녹화·받아쓰기)
+ * thinking  : 꼬리질문을 받아 오는 중
+ * ending    : 마지막 질문 끝
  */
-export default function InterviewPage() {
-  const { state, ready } = useInterview();
-  if (!ready) return null;
-  if (!state.setup || state.selected.length === 0) return <Redirect to="/questions" />;
-  return <Interview />;
+type Phase = 'asking' | 'ready' | 'answering' | 'thinking' | 'ending';
+type Part = 'main' | 'follow';
+
+const ANSWER_SEC = ANSWER_TIME_MS / 1000;
+const REACTIONS = ['네, 잘 들었습니다.', '알겠습니다.', '네, 감사합니다.', '좋습니다.'];
+
+/** 새로고침해도 이어서 할 수 있게, 아직 답하지 않은 첫 자리를 찾는다 */
+function findResumePoint(session: InterviewSession): { index: number; part: Part } | null {
+  for (let i = 0; i < session.turns.length; i++) {
+    const t = session.turns[i];
+    if (!t.answer || !t.followUp) return { index: i, part: 'main' };
+    if (!t.followUp.answer) return { index: i, part: 'follow' };
+  }
+  return null;
 }
 
-function Interview() {
-  const router = useRouter();
-  const { state, update } = useInterview();
-  const { selected } = state;
-  const setup = state.setup!;
+export default function InterviewPage() {
+  const { ready, session } = useInterview();
+  if (!ready) return null;
+  if (!session) return <Redirect to="/setup" />;
+  const start = findResumePoint(session);
+  if (!start) return <Redirect to="/review" />;
+  return <Interview startIndex={start.index} startPart={start.part} />;
+}
 
-  const [queue, setQueue] = useState<Question[]>(() => selected.map((q) => ({ ...q, isFollowUp: false })));
-  const [idx, setIdx] = useState(0);
+function Interview({ startIndex, startPart }: { startIndex: number; startPart: Part }) {
+  const router = useRouter();
+  const { session, updateTurn, completeSession } = useInterview();
+  const turns = session!.turns;
+
+  const [index, setIndex] = useState(startIndex);
+  const [part, setPart] = useState<Part>(startPart);
   const [phase, setPhase] = useState<Phase>('asking');
   const [typed, setTyped] = useState('');
   const [reaction, setReaction] = useState('');
-  const [answer, setAnswer] = useState('');
+  const [answerText, setAnswerText] = useState('');
   const [elapsed, setElapsed] = useState(0);
-  const [turns, setTurns] = useState<Turn[]>([]);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const logEndRef = useRef<HTMLDivElement>(null);
 
-  const current = queue[idx];
+  const turn = turns[index];
+  const questionText = part === 'main' ? turn.question.text : (turn.followUp?.question ?? '');
 
-  // 질문 타이핑 효과 (TODO(음성): TTS 재생으로 교체, 재생 완료 시 'ready')
+  // 질문 타이핑 효과 (TODO(#11): 음성으로 읽고, 다 읽으면 'ready')
   useEffect(() => {
-    if (phase !== 'asking' || !current) return;
+    if (phase !== 'asking' || !questionText) return;
     let i = 0;
     const timer = setInterval(() => {
       i += 1;
-      setTyped(current.text.slice(0, i));
-      if (i >= current.text.length) {
+      setTyped(questionText.slice(0, i));
+      if (i >= questionText.length) {
         clearInterval(timer);
         setPhase('ready');
       }
     }, 30);
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, idx]);
+  }, [phase, questionText]);
 
-  // 답변 타이머
+  // 답변 시간
   useEffect(() => {
     if (phase !== 'answering') return;
     const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(timer);
   }, [phase]);
 
+  const answeredCount = turns.filter((t) => t.followUp?.answer).length;
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [turns.length]);
+  }, [answeredCount, part]);
 
   const skipTyping = () => {
     if (phase !== 'asking') return;
-    setTyped(current.text);
+    setTyped(questionText);
     setPhase('ready');
   };
 
   const startAnswer = () => {
-    // TODO(음성): 여기서 마이크 권한 요청 + 녹음 시작 (MediaRecorder / STT 스트리밍)
+    // TODO(#14·#15): 녹화와 받아쓰기 시작
     setPhase('answering');
     setTimeout(() => answerRef.current?.focus(), 0);
   };
 
-  const finishAnswer = async () => {
-    // TODO(음성): 녹음 종료 → STT 결과를 answer로 사용
-    const turn: Turn = {
-      id: current.id,
-      question: current.text,
-      category: current.category,
-      isFollowUp: Boolean(current.isFollowUp),
-      answer: answer.trim(),
-      durationSec: elapsed,
-    };
-    const nextTurns = [...turns, turn];
-    setTurns(nextTurns);
-    setPhase('thinking');
-    setReaction('');
-
-    const res = await getInterviewerResponse({
-      setup,
-      question: current,
-      answer: turn.answer,
-      turnIndex: nextTurns.length,
-      history: nextTurns,
-    });
-
-    let nextQueue = queue;
-    if (res.followUp) {
-      const followUp: Question = {
-        id: `${current.id}-follow-${idx}`,
-        category: '꼬리질문',
-        text: res.followUp,
-        source: null,
-        isFollowUp: true,
-      };
-      nextQueue = [...queue.slice(0, idx + 1), followUp, ...queue.slice(idx + 1)];
-      setQueue(nextQueue);
-    }
-
-    setAnswer('');
-    setElapsed(0);
-
-    if (idx + 1 >= nextQueue.length) {
-      setReaction('수고하셨습니다. 이것으로 면접을 마치겠습니다.');
-      setPhase('ending');
-      update({ turns: nextTurns, result: null });
-      setTimeout(() => router.push('/result'), 1800);
-      return;
-    }
-
-    setReaction(res.reaction);
+  /** 다음 질문을 읽기 시작 */
+  const ask = (nextIndex: number, nextPart: Part) => {
+    setReaction(REACTIONS[(nextIndex + (nextPart === 'follow' ? 1 : 0)) % REACTIONS.length]);
     setTyped('');
-    setIdx(idx + 1);
+    setIndex(nextIndex);
+    setPart(nextPart);
     setPhase('asking');
   };
 
+  const finishAnswer = async () => {
+    // TODO(#15): 받아쓰기 구간(segments)과 TODO(#14): 영상 키를 채운다
+    const answer: Answer = {
+      transcript: answerText.trim(),
+      segments: [],
+      durationMs: elapsed * 1000,
+      videoKey: null,
+    };
+    setAnswerText('');
+    setElapsed(0);
+
+    if (part === 'main') {
+      updateTurn(index, { answer });
+      setPhase('thinking');
+      setReaction('');
+      const { followUp, latencyMs } = await getFollowUp(turn.question);
+      updateTurn(index, { followUp: { question: followUp, answer: null, latencyMs } });
+      ask(index, 'follow');
+      return;
+    }
+
+    updateTurn(index, { followUp: { ...turn.followUp!, answer } });
+    if (index + 1 >= turns.length) {
+      completeSession();
+      setReaction('수고하셨습니다. 이것으로 면접을 마치겠습니다.');
+      setPhase('ending');
+      setTimeout(() => router.push('/review'), 1800);
+      return;
+    }
+    ask(index + 1, 'main');
+  };
+
   const quit = () => {
-    if (window.confirm('면접을 중단할까요? 진행한 내용은 저장되지 않습니다.')) {
-      router.push('/questions');
+    if (window.confirm('면접을 중단할까요? 지금까지 답한 내용은 남아 있어요.')) {
+      router.push('/');
     }
   };
 
@@ -154,8 +159,7 @@ function Interview() {
           ? 'thinking'
           : 'idle';
 
-  const total = queue.length;
-  const overTime = elapsed > RECOMMENDED_SEC;
+  const overTime = elapsed > ANSWER_SEC;
   const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
   const ss = String(elapsed % 60).padStart(2, '0');
 
@@ -163,11 +167,11 @@ function Interview() {
     <div className="page wide interview">
       <div className="interview-top">
         <div className="progress-text">
-          질문 <b>{Math.min(idx + 1, total)}</b> / {total}
-          <span className="muted small"> · {setup.company} {setup.role}</span>
+          질문 <b>{index + 1}</b> / {turns.length}
+          <span className="muted small"> · {session!.role}</span>
         </div>
         <div className="progress-bar">
-          <div style={{ width: `${(turns.length / total) * 100}%` }} />
+          <div style={{ width: `${(answeredCount / turns.length) * 100}%` }} />
         </div>
         <button className="btn ghost sm" onClick={quit}>
           면접 종료
@@ -181,10 +185,10 @@ function Interview() {
           <div className="bubble-area">
             {reaction && <p className="reaction">{reaction}</p>}
 
-            {phase !== 'ending' && current && (
+            {phase !== 'ending' && phase !== 'thinking' && (
               <div className="bubble" onClick={skipTyping} title="클릭하면 바로 표시">
-                <span className={`chip ${categoryClass(current.category)}`}>
-                  {current.category}
+                <span className={part === 'follow' ? 'chip follow' : 'chip resume'}>
+                  {part === 'follow' ? '꼬리질문' : `질문 ${index + 1}`}
                 </span>
                 <p>
                   {typed}
@@ -192,7 +196,7 @@ function Interview() {
                 </p>
               </div>
             )}
-            {phase === 'thinking' && <p className="muted small">면접관이 답변을 검토하고 있어요…</p>}
+            {phase === 'thinking' && <p className="muted small">면접관이 답변을 듣고 있어요…</p>}
           </div>
 
           <div className="answer-area">
@@ -210,20 +214,20 @@ function Interview() {
                   <span className={overTime ? 'timer over' : 'timer'}>
                     {mm}:{ss}
                   </span>
-                  <span className="muted small">권장 {RECOMMENDED_SEC}초</span>
+                  <span className="muted small">답변 시간 {ANSWER_SEC}초</span>
                 </div>
                 <div className="time-bar">
                   <div
                     className={overTime ? 'over' : ''}
-                    style={{ width: `${Math.min(100, (elapsed / RECOMMENDED_SEC) * 100)}%` }}
+                    style={{ width: `${Math.min(100, (elapsed / ANSWER_SEC) * 100)}%` }}
                   />
                 </div>
                 <textarea
                   ref={answerRef}
                   rows={5}
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  placeholder="음성 인식은 추후 연결됩니다. 지금은 답변을 입력해 주세요."
+                  value={answerText}
+                  onChange={(e) => setAnswerText(e.target.value)}
+                  placeholder="음성 받아쓰기는 준비 중이에요. 지금은 답변을 입력해 주세요."
                 />
                 <button className="btn primary block" onClick={finishAnswer}>
                   답변 완료
@@ -237,18 +241,28 @@ function Interview() {
 
         <aside className="card sticky log">
           <h4>대화 기록</h4>
-          {turns.length === 0 ? (
+          {!turns.some((t) => t.answer) ? (
             <p className="muted small">답변을 마치면 여기에 기록돼요.</p>
           ) : (
             <ul>
-              {turns.map((t, i) => (
-                <li key={i}>
-                  <p className="log-q">
-                    {t.isFollowUp && <span className="chip follow">꼬리</span>} Q. {t.question}
-                  </p>
-                  <p className="log-a">{t.answer || '(답변 없음)'}</p>
-                </li>
-              ))}
+              {turns.map((t, i) =>
+                t.answer ? (
+                  <li key={t.question.id}>
+                    <p className="log-q">
+                      Q{i + 1}. {t.question.text}
+                    </p>
+                    <p className="log-a">{t.answer.transcript || '(답변 없음)'}</p>
+                    {t.followUp?.answer && (
+                      <>
+                        <p className="log-q">
+                          <span className="chip follow">꼬리</span> {t.followUp.question}
+                        </p>
+                        <p className="log-a">{t.followUp.answer.transcript || '(답변 없음)'}</p>
+                      </>
+                    )}
+                  </li>
+                ) : null,
+              )}
             </ul>
           )}
           <div ref={logEndRef} />

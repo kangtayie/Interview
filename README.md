@@ -1,7 +1,7 @@
 # AI 모의면접 MVP
 
-자소서 기반 예상 질문 생성 → 질문 선택 → 가상 면접관과 면접 → 피드백까지의 **화면 흐름**을 구현한 Next.js + TypeScript 앱입니다.
-AI/음성 기능은 모두 목업(mock)이며, API 키 없이 동작합니다. 앞으로 만들 기능과 구조는 [PRD.md](PRD.md)를 보세요.
+지원 직무와 자소서를 넣으면 질문 5개를 만들고, 가상 면접관이 질문과 꼬리질문을 이어 가는 모의면접 Next.js + TypeScript 앱입니다.
+AI는 테스트 모드(mock)로 동작해 API 키 없이 실행됩니다. 음성·영상 기능은 차례로 붙이는 중입니다. 앞으로 만들 기능과 구조는 [PRD.md](PRD.md)를 보세요.
 
 ## 팀원용 시작 가이드
 
@@ -67,10 +67,11 @@ git push -u origin 7-feat/작업내용
 | 경로 | 화면 | 현재 상태 |
 | --- | --- | --- |
 | `/` | 홈 | 완성 |
-| `/setup` | 회사·직무·면접유형·자소서 입력 | 완성 (txt/md 업로드 가능, PDF/DOCX 파싱은 서버 필요) |
-| `/questions` | AI 질문 후보 선택·순서 변경·직접 추가 | 질문은 서버 `POST /api/questions`에서 받음 (테스트 모드) |
-| `/interview` | 가상 면접관과 질의응답, 꼬리질문 | 면접관 반응·꼬리질문은 목업, 음성 대신 텍스트 입력 |
-| `/result` | 종합 점수, 질문별 강점·개선점 | 평가는 목업 (답변 길이 기반 임시 점수) |
+| `/setup` | 지원 직무·자소서 입력 → 질문 5개 생성 | 질문은 서버 `POST /api/questions` (테스트 모드), txt/md 업로드 가능, PDF는 #21 |
+| `/check` | 장비 점검 | 뼈대만 (카메라 #3, 마이크 미터 #18) |
+| `/interview` | 질문 5개 × (본 질문 → 답변 → 꼬리질문 → 답변) | 꼬리질문은 화면 임시 목업(#8), 음성 대신 텍스트 입력(#11·#15) |
+| `/review` | 질문별 답변 다시 보기 | 답변 글만 표시, 영상 #14·지표 #16·피드백 #13 자리만 |
+| `/history` | 지난 면접 목록 | 뼈대만 (#10·#20) |
 
 ## 구조
 
@@ -78,7 +79,7 @@ git push -u origin 7-feat/작업내용
 src/
   app/                       ← 화면(경로) — page.tsx 하나가 화면 하나
     layout.tsx               ← 공통 레이아웃 (상단 바, 진행 단계)
-    setup/ questions/ interview/ result/
+    setup/ check/ interview/ review/ history/
   app/api/questions/         ← 서버 API (질문 생성)
   server/                    ← 서버 전용 코드 (테스트 모드 스위치, 가짜 데이터)
   services/api.ts            ← 화면이 서버를 부르는 창구
@@ -90,15 +91,14 @@ src/
 
 ## 나중에 실제 기능 붙이는 곳
 
-코드에서 `TODO(API)`, `TODO(음성)`으로 검색하면 연결 지점이 모두 나옵니다.
+코드에서 `TODO(#번호)`로 검색하면 PRD 할 일 번호별 연결 지점이 나옵니다.
 
-- **질문 생성** — `app/api/questions/route.ts` (`TODO(#24)`)
-- **면접관 반응/꼬리질문** — `services/api.ts` `getInterviewerResponse()`
-- **평가** — `services/api.ts` `evaluateInterview()`
-- **자소서 PDF/DOCX 파싱** — `app/setup/page.tsx` `handleFile()`
-- **음성 (TTS·STT)** — `app/interview/page.tsx`의 타이핑 효과(→ TTS), `startAnswer`/`finishAnswer`(→ 녹음·STT)
-
-함수의 입력/반환 형태만 유지하면 화면 코드는 고칠 필요가 없습니다.
+- **질문 생성 (Claude)** — `app/api/questions/route.ts` (`TODO(#24)`)
+- **꼬리질문** — `services/api.ts` `getFollowUp()` (`TODO(#8)`)
+- **자소서 PDF** — `app/setup/page.tsx` `handleFile()` (`TODO(#21)`)
+- **카메라·마이크** — `app/check/page.tsx` (`TODO(#3)`, `TODO(#18)`)
+- **음성·녹화** — `app/interview/page.tsx` (`TODO(#11)` 질문 읽기, `TODO(#14·#15)` 녹화·받아쓰기)
+- **다시 보기** — `app/review/page.tsx` (`TODO(#13)` 피드백, `TODO(#14)` 영상, `TODO(#16)` 지표)
 
 > ⚠️ API 키는 클라이언트 코드나 `NEXT_PUBLIC_` 접두사 환경변수에 넣지 마세요. 브라우저에 그대로 노출됩니다.
 > 키는 로컬은 `.env.local`, 배포는 Vercel 환경변수에 두고, 서버 코드(`/api/*` 라우트)에서만 읽으세요.

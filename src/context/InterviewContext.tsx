@@ -1,47 +1,57 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { InterviewState } from '@/types';
+import { InterviewSessionSchema } from '@/schemas';
+import type { InterviewSession, QuestionTurn } from '@/types';
 
 /**
- * 면접 한 회차의 상태를 페이지 간에 공유한다.
+ * 지금 진행 중인 면접 한 회차를 화면끼리 공유한다.
  * 새로고침해도 유지되도록 sessionStorage에 저장한다 (PRD #10에서 IndexedDB로 교체 예정).
  *
  * 서버 렌더링 때는 sessionStorage가 없으므로 처음에는 빈 상태로 그리고,
  * 브라우저에서 저장값을 읽은 뒤 `ready`를 true로 바꾼다.
- * 페이지는 `ready` 전에 "입력값이 없으니 돌아가기" 같은 판단을 하면 안 된다.
+ * 화면은 `ready` 전에 "면접이 없으니 돌아가기" 같은 판단을 하면 안 된다.
  */
-const STORAGE_KEY = 'interview-mvp-session';
+const STORAGE_KEY = 'interview-mvp-session-v2';
 
-const initialState: InterviewState = {
-  setup: null,
-  questions: [],
-  selected: [],
-  turns: [],
-  result: null,
-};
+interface StoredState {
+  session: InterviewSession | null;
+  /** 서버가 보낸 안내 (예: 테스트 데이터로 답함). 화면 위쪽에 보여 준다 */
+  notice: string | null;
+}
 
-interface InterviewContextValue {
-  state: InterviewState;
+const initialState: StoredState = { session: null, notice: null };
+
+interface InterviewContextValue extends StoredState {
   /** sessionStorage에서 저장값을 다 읽었는지 */
   ready: boolean;
-  update: (patch: Partial<InterviewState>) => void;
+  startSession: (session: InterviewSession, notice: string | null) => void;
+  /** 질문 하나의 기록을 고친다 */
+  updateTurn: (index: number, patch: Partial<QuestionTurn>) => void;
+  completeSession: () => void;
   reset: () => void;
 }
 
 const InterviewContext = createContext<InterviewContextValue | null>(null);
 
-function loadState(): InterviewState {
+function loadState(): StoredState {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? { ...initialState, ...JSON.parse(raw) } : initialState;
+    if (!raw) return initialState;
+    const data = JSON.parse(raw) as Partial<StoredState>;
+    // 저장 모양이 바뀌었거나 깨졌으면 버린다
+    const session = InterviewSessionSchema.safeParse(data.session);
+    return {
+      session: session.success ? session.data : null,
+      notice: typeof data.notice === 'string' ? data.notice : null,
+    };
   } catch {
     return initialState;
   }
 }
 
 export function InterviewProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<InterviewState>(initialState);
+  const [state, setState] = useState<StoredState>(initialState);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -56,11 +66,27 @@ export function InterviewProvider({ children }: { children: ReactNode }) {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state, ready]);
 
-  const update = (patch: Partial<InterviewState>) => setState((prev) => ({ ...prev, ...patch }));
+  const startSession = (session: InterviewSession, notice: string | null) =>
+    setState({ session, notice });
+
+  const updateTurn = (index: number, patch: Partial<QuestionTurn>) =>
+    setState((prev) => {
+      if (!prev.session) return prev;
+      const turns = prev.session.turns.map((t, i) => (i === index ? { ...t, ...patch } : t));
+      return { ...prev, session: { ...prev.session, turns } };
+    });
+
+  const completeSession = () =>
+    setState((prev) =>
+      prev.session ? { ...prev, session: { ...prev.session, status: 'completed' } } : prev,
+    );
+
   const reset = () => setState(initialState);
 
   return (
-    <InterviewContext.Provider value={{ state, ready, update, reset }}>
+    <InterviewContext.Provider
+      value={{ ...state, ready, startSession, updateTurn, completeSession, reset }}
+    >
       {children}
     </InterviewContext.Provider>
   );

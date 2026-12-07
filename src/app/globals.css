@@ -329,3 +329,15 @@ input[type='range'] { accent-color: var(--primary); }
   .summary { flex-direction: column; text-align: center; }
   .stats { justify-content: center; }
 }
+
+/* 서버 안내 (예: 테스트 데이터로 답함) */
+.banner { max-width: 1120px; margin: 12px auto 0; padding: 10px 16px; border-radius: 10px; background: var(--orange-soft); color: var(--orange); font-size: 13px; text-align: center; }
+
+/* 아직 기능이 들어오지 않은 자리 */
+.placeholder { display: flex; align-items: center; justify-content: center; min-height: 220px; border: 2px dashed var(--border); border-radius: 12px; color: var(--muted); font-size: 14px; }
+.placeholder.small { min-height: 64px; }
+.card .placeholder + .placeholder { margin-top: 12px; }
+
+/* 다시 보기: 질문 목록 */
+.review-item { text-align: left; font-size: 13px; color: var(--text); line-height: 1.5; }
+.review-item.active { color: var(--primary); font-weight: 700; }

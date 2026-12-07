@@ -1,8 +1,9 @@
-const STEPS = [
-  { path: '/setup', label: '자소서 입력' },
-  { path: '/questions', label: '질문 선택' },
+/** 면접 한 회차의 진행 단계 (입력 → 장비 점검 → 면접 → 다시 보기) */
+export const STEPS = [
+  { path: '/setup', label: '정보 입력' },
+  { path: '/check', label: '장비 점검' },
   { path: '/interview', label: '면접 진행' },
-  { path: '/result', label: '피드백' },
+  { path: '/review', label: '다시 보기' },
 ];
 
 export default function StepIndicator({ pathname }: { pathname: string }) {
