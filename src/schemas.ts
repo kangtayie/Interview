@@ -1,0 +1,243 @@
+/**
+ * 화면·서버가 함께 지키는 데이터 약속 (PRD #2).
+ *
+ * - 이 파일의 zod 스키마가 기준이다. 타입은 `types.ts`에서 여기서 뽑아 쓴다.
+ * - 서버(`/api/*`)는 요청을 받을 때와 Claude 응답을 돌려줄 때 이 스키마로 검사한다.
+ * - 모양을 바꿀 땐 이 파일만 고치면 타입이 따라 바뀐다. 화면·서버 담당자 둘 다에게 알린다.
+ *
+ * 시간 단위는 모두 밀리초(ms)다. 답변 안의 시각은 "답변 시작 시점 = 0" 기준이다.
+ */
+import { z } from 'zod';
+
+// ─── 상수 ──────────────────────────────────────────────
+
+/** 면접 한 번의 질문 수 (PRD: 5개 고정) */
+export const QUESTION_COUNT = 5;
+
+/** 준비·답변 시간 (PRD #12. 실제 역검 시간 확인 후 #32에서 조정) */
+export const PREP_TIME_MS = 30_000;
+export const ANSWER_TIME_MS = 90_000;
+
+export const MIN_RESUME_CHARS = 50;
+export const MAX_RESUME_CHARS = 10_000;
+export const MAX_ROLE_CHARS = 50;
+
+/**
+ * PDF 최대 크기.
+ * Vercel 서버리스 함수는 요청 본문이 약 4.5MB까지라, base64(크기 약 1.33배)로 보내면
+ * 원본 3MB 정도가 한계다.
+ */
+export const MAX_PDF_BYTES = 3 * 1024 * 1024;
+
+// ─── 입력 (F1) ─────────────────────────────────────────
+
+/** 자소서: 붙여넣은 글 또는 PDF 중 하나 */
+export const ResumeInputSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('text'),
+    text: z.string().trim().min(MIN_RESUME_CHARS).max(MAX_RESUME_CHARS),
+  }),
+  z.object({
+    kind: z.literal('pdf'),
+    fileName: z.string().min(1),
+    /** "data:" 접두사 없는 순수 base64 */
+    base64: z.string().min(1),
+  }),
+]);
+
+export const RoleSchema = z.string().trim().min(1).max(MAX_ROLE_CHARS);
+
+// ─── 질문 (F4) ─────────────────────────────────────────
+
+export const GeneratedQuestionSchema = z.object({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  /** 면접관이 이 질문으로 확인하려는 것 (예: "갈등 해결 방식") */
+  intent: z.string(),
+  /** 질문의 근거가 된 자소서 문장. 자소서와 무관한 질문이면 null */
+  source: z.string().nullable(),
+});
+
+// ─── 답변 (F3) ─────────────────────────────────────────
+
+/**
+ * 받아쓰기 한 구간.
+ * Web Speech API는 단어별 시각을 주지 않으므로, 결과가 확정된 구간 단위로 시각을 남긴다 (PRD 6장).
+ */
+export const TranscriptSegmentSchema = z.object({
+  text: z.string(),
+  startMs: z.number().nonnegative(),
+  endMs: z.number().nonnegative(),
+});
+
+export const AnswerSchema = z.object({
+  /** 받아쓴 전체 글 */
+  transcript: z.string(),
+  segments: z.array(TranscriptSegmentSchema),
+  durationMs: z.number().nonnegative(),
+  /** IndexedDB에 저장한 영상 Blob의 키. 녹화가 없으면 null (영상 자체는 JSON에 넣지 않는다) */
+  videoKey: z.string().nullable(),
+});
+
+// ─── 말하기 지표 (F5) ──────────────────────────────────
+
+export const SpeechMetricsSchema = z.object({
+  /** 말 속도: 분당 글자 수 (공백 제외) */
+  charsPerMinute: z.number().nonnegative(),
+  /** 추임새 총 횟수 ("음", "어", "그" 등) */
+  fillerCount: z.number().int().nonnegative(),
+  /** 추임새별 횟수 */
+  fillers: z.record(z.string(), z.number().int().nonnegative()),
+  /** 일정 시간 이상 말이 없던 구간 수 */
+  silenceCount: z.number().int().nonnegative(),
+  longestSilenceMs: z.number().nonnegative(),
+});
+
+// ─── 피드백 (F5) ───────────────────────────────────────
+
+export const FEEDBACK_CRITERIA = ['specificity', 'structure', 'relevance', 'delivery'] as const;
+
+/** 화면에 보일 평가 기준 이름 */
+export const FEEDBACK_CRITERION_LABELS: Record<(typeof FEEDBACK_CRITERIA)[number], string> = {
+  specificity: '구체성',
+  structure: '논리 구조',
+  relevance: '직무 연관성',
+  delivery: '전달력',
+};
+
+export const CriterionScoreSchema = z.object({
+  criterion: z.enum(FEEDBACK_CRITERIA),
+  /** 0~100 */
+  score: z.number().int().min(0).max(100),
+  /** 점수를 준 이유 한두 문장 */
+  reason: z.string(),
+});
+
+/** 문장 단위 개선점 */
+export const SentenceImprovementSchema = z.object({
+  /** 실제 답변에 있는 문장 그대로 (서버가 답변에 있는지 확인한다) */
+  quote: z.string().min(1),
+  /** 무엇이 아쉬운지 */
+  problem: z.string(),
+  /** 고친 예시 문장 */
+  suggestion: z.string(),
+});
+
+export const QuestionFeedbackSchema = z.object({
+  questionId: z.string().min(1),
+  /** 네 기준이 하나씩 빠짐없이 */
+  criteria: z
+    .array(CriterionScoreSchema)
+    .length(FEEDBACK_CRITERIA.length)
+    .refine((list) => new Set(list.map((c) => c.criterion)).size === FEEDBACK_CRITERIA.length, {
+      message: '평가 기준이 겹치면 안 됩니다',
+    }),
+  overallScore: z.number().int().min(0).max(100),
+  summary: z.string(),
+  improvements: z.array(SentenceImprovementSchema),
+});
+
+// ─── 면접 세션 (F3·F6, IndexedDB 저장 단위) ────────────
+
+export const FollowUpSchema = z.object({
+  question: z.string().min(1),
+  answer: AnswerSchema.nullable(),
+  /** 꼬리질문 API 응답에 걸린 시간 (PRD #25) */
+  latencyMs: z.number().nonnegative(),
+});
+
+/** 질문 하나에 대한 기록: 본 질문 → 답변 → 꼬리질문 → 답변 → 지표 → 피드백 */
+export const QuestionTurnSchema = z.object({
+  question: GeneratedQuestionSchema,
+  answer: AnswerSchema.nullable(),
+  followUp: FollowUpSchema.nullable(),
+  /** 본 답변 + 꼬리질문 답변을 합쳐 계산 */
+  metrics: SpeechMetricsSchema.nullable(),
+  feedback: QuestionFeedbackSchema.nullable(),
+});
+
+export const InterviewSessionSchema = z.object({
+  id: z.string().min(1),
+  /** ISO 8601 */
+  createdAt: z.string(),
+  status: z.enum(['in_progress', 'completed']),
+  role: RoleSchema,
+  /** 붙여넣은 자소서 글. PDF로 냈으면 null */
+  resumeText: z.string().nullable(),
+  /** PDF 파일 이름. 글로 냈으면 null */
+  resumeFileName: z.string().nullable(),
+  turns: z.array(QuestionTurnSchema).max(QUESTION_COUNT),
+});
+
+// ─── API 공통 ──────────────────────────────────────────
+
+/**
+ * 모든 API 응답에 붙는 정보.
+ * mode가 'mock'이면 가짜 데이터다. notice가 있으면 화면에 그대로 보여 준다
+ * (예: 호출 상한을 넘어 mock으로 돌아갔을 때, PRD #27).
+ */
+export const ApiMetaSchema = z.object({
+  mode: z.enum(['mock', 'live']),
+  notice: z.string().nullable(),
+});
+
+export const ApiErrorSchema = z.object({
+  error: z.object({
+    code: z.enum(['invalid_request', 'pdf_too_large', 'not_pdf', 'upstream_error', 'internal']),
+    /** 사용자에게 보여 줄 한국어 문장 */
+    message: z.string(),
+  }),
+});
+
+// ─── POST /api/questions ───────────────────────────────
+
+export const QuestionsRequestSchema = z.object({
+  role: RoleSchema,
+  resume: ResumeInputSchema,
+});
+
+export const QuestionsResponseSchema = z.object({
+  meta: ApiMetaSchema,
+  questions: z.array(GeneratedQuestionSchema).length(QUESTION_COUNT),
+});
+
+// ─── POST /api/follow-up ───────────────────────────────
+
+export const FollowUpRequestSchema = z.object({
+  role: RoleSchema,
+  question: GeneratedQuestionSchema,
+  /** 본 답변의 받아쓴 글 */
+  answerTranscript: z.string(),
+});
+
+export const FollowUpResponseSchema = z.object({
+  meta: ApiMetaSchema,
+  followUp: z.string().min(1),
+});
+
+// ─── POST /api/feedback ────────────────────────────────
+
+/**
+ * 면접이 끝나면 질문 5개를 한 번에 보내 한 번만 호출한다
+ * (면접 1회 = 질문 1 + 꼬리질문 5 + 피드백 1 = Claude 7회, PRD 5장 호출 상한 계산 기준).
+ */
+export const FeedbackRequestSchema = z.object({
+  role: RoleSchema,
+  turns: z
+    .array(
+      z.object({
+        question: GeneratedQuestionSchema,
+        answerTranscript: z.string(),
+        followUpQuestion: z.string().nullable(),
+        followUpTranscript: z.string().nullable(),
+        metrics: SpeechMetricsSchema.nullable(),
+      }),
+    )
+    .min(1)
+    .max(QUESTION_COUNT),
+});
+
+export const FeedbackResponseSchema = z.object({
+  meta: ApiMetaSchema,
+  items: z.array(QuestionFeedbackSchema),
+});
