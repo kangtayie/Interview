@@ -96,6 +96,11 @@ export class RealtimeVoice {
     }
   }
 
+  /** 면접관 목소리 스트림. 입 모양을 맞추려고 소리 크기를 잴 때 쓴다 */
+  get stream(): MediaStream | null {
+    return this.audio.srcObject instanceof MediaStream ? this.audio.srcObject : null;
+  }
+
   get alive(): boolean {
     return !this.closed && this.dc.readyState === 'open';
   }

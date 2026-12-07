@@ -335,8 +335,9 @@ function Interview({
 
       <div className="split">
         <section className="stage card">
-          <CameraPreview stream={stream} className="self-view" />
-          <Interviewer status={interviewerStatus} />
+          <Interviewer status={interviewerStatus} getPose={() => voice.pose()}>
+            <CameraPreview stream={stream} className="self-view" />
+          </Interviewer>
 
           <div className="bubble-area">
             {reaction && <p className="reaction">{reaction}</p>}
