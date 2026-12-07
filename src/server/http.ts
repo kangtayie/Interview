@@ -34,6 +34,8 @@ export async function readJson(request: Request): Promise<unknown | null> {
 const FIELD_MESSAGES: Record<string, string> = {
   role: `지원 직무를 1~${MAX_ROLE_CHARS}자로 입력해 주세요.`,
   'resume.text': `자기소개서를 ${MIN_RESUME_CHARS}자 이상 ${MAX_RESUME_CHARS.toLocaleString()}자 이하로 입력해 주세요.`,
+  'resume.fileName': 'PDF 파일 이름이 비어 있어요. 파일을 다시 골라 주세요.',
+  'resume.base64': '빈 파일이에요. 자기소개서 PDF를 다시 골라 주세요.',
 };
 
 export function validationMessage(error: z.ZodError): string {
