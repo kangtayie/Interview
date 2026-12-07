@@ -352,6 +352,11 @@ input[type='range'] { accent-color: var(--primary); }
   .camera-preview.self-view { width: 112px; top: 12px; right: 12px; }
 }
 
+/* 면접 화면: 받아쓰기 */
+.speech-interim { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.speech-error { color: var(--red); font-size: 13px; }
+.speech-notice { color: var(--muted); font-size: 12px; }
+
 /* 지난 면접 목록 */
 .history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .history-card { display: flex; align-items: center; gap: 12px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }

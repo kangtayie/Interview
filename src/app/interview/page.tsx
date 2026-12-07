@@ -7,6 +7,7 @@ import Interviewer, { type InterviewerStatus } from '@/components/Interviewer';
 import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
 import { useMedia } from '@/context/MediaContext';
+import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 import { ANSWER_TIME_MS } from '@/schemas';
 import { getFollowUp } from '@/services/api';
 import type { Answer, InterviewSession } from '@/types';
@@ -19,7 +20,7 @@ import type { Answer, InterviewSession } from '@/types';
  * 진행 단계
  * asking    : 면접관이 질문 중 (지금은 타이핑 효과. TODO(#11): 음성으로 읽기)
  * ready     : 질문 끝, 답변 시작 대기 (TODO(#12): 준비 30초 타이머)
- * answering : 답변 중 (지금은 직접 입력. TODO(#14·#15): 녹화·받아쓰기)
+ * answering : 답변 중 (받아쓰기, 직접 고치거나 입력도 가능. TODO(#14): 녹화)
  * thinking  : 꼬리질문을 받아 오는 중
  * ending    : 마지막 질문 끝
  */
@@ -74,7 +75,11 @@ function Interview({
   const [reaction, setReaction] = useState('');
   const [answerText, setAnswerText] = useState('');
   const [elapsed, setElapsed] = useState(0);
+  const [saving, setSaving] = useState(false);
   const answerRef = useRef<HTMLTextAreaElement>(null);
+  // 받아쓴 문장을 이어 붙이고, 답변 완료 때 최신 글을 읽기 위해 ref에도 둔다
+  const answerTextRef = useRef('');
+  const speech = useSpeechRecognition();
   const logEndRef = useRef<HTMLDivElement>(null);
 
   const turn = turns[index];
@@ -113,10 +118,23 @@ function Interview({
     setPhase('ready');
   };
 
+  const changeAnswerText = (text: string) => {
+    answerTextRef.current = text;
+    setAnswerText(text);
+  };
+
   const startAnswer = () => {
-    // TODO(#14·#15): 장비 점검에서 받은 stream으로 녹화와 받아쓰기 시작
+    // TODO(#14): 장비 점검에서 받은 stream으로 녹화 시작
+    changeAnswerText('');
     setPhase('answering');
-    setTimeout(() => answerRef.current?.focus(), 0);
+    if (speech.supported) {
+      speech.start((text) => {
+        const prev = answerTextRef.current.trimEnd();
+        changeAnswerText(prev ? `${prev} ${text}` : text);
+      });
+    } else {
+      setTimeout(() => answerRef.current?.focus(), 0);
+    }
   };
 
   /** 다음 질문을 읽기 시작 */
@@ -129,15 +147,20 @@ function Interview({
   };
 
   const finishAnswer = async () => {
-    // TODO(#15): 받아쓰기 구간(segments)과 TODO(#14): 영상 키를 채운다
+    if (saving) return;
+    setSaving(true);
+    // 마지막으로 말한 문장까지 확정되기를 기다린다
+    const segments = await speech.stop();
+    // TODO(#14): 영상 키를 채운다
     const answer: Answer = {
-      transcript: answerText.trim(),
-      segments: [],
+      transcript: answerTextRef.current.trim(),
+      segments,
       durationMs: elapsed * 1000,
       videoKey: null,
     };
-    setAnswerText('');
+    changeAnswerText('');
     setElapsed(0);
+    setSaving(false);
 
     if (part === 'main') {
       updateTurn(index, { answer });
@@ -163,6 +186,7 @@ function Interview({
 
   const quit = () => {
     if (window.confirm('면접을 중단할까요? 지금까지 답한 내용은 남아 있어요.')) {
+      void speech.stop();
       stopMedia();
       router.push('/');
     }
@@ -229,7 +253,7 @@ function Interview({
             {phase === 'answering' && (
               <>
                 <div className="rec-row">
-                  <span className="rec-dot" /> 답변 중
+                  <span className="rec-dot" /> {speech.listening ? '듣는 중' : '답변 중'}
                   <span className={overTime ? 'timer over' : 'timer'}>
                     {mm}:{ss}
                   </span>
@@ -245,11 +269,35 @@ function Interview({
                   ref={answerRef}
                   rows={5}
                   value={answerText}
-                  onChange={(e) => setAnswerText(e.target.value)}
-                  placeholder="음성 받아쓰기는 준비 중이에요. 지금은 답변을 입력해 주세요."
+                  onChange={(e) => changeAnswerText(e.target.value)}
+                  placeholder={
+                    speech.supported && !speech.error
+                      ? '말씀하시면 여기에 받아써져요. 틀린 글자는 직접 고칠 수 있어요.'
+                      : '답변을 입력해 주세요.'
+                  }
                 />
-                <button className="btn primary block" onClick={finishAnswer}>
-                  답변 완료
+                {speech.interim && (
+                  <p className="speech-interim" aria-live="polite">
+                    {speech.interim}
+                  </p>
+                )}
+                {!speech.supported && (
+                  <p className="speech-error" role="alert">
+                    이 브라우저는 받아쓰기를 지원하지 않아요. Chrome에서 열거나 답변을 직접 입력해 주세요.
+                  </p>
+                )}
+                {speech.error && (
+                  <p className="speech-error" role="alert">
+                    {speech.error}
+                  </p>
+                )}
+                {speech.supported && !speech.error && (
+                  <p className="speech-notice">
+                    받아쓰기를 위해 Chrome이 목소리를 Google 서버로 보내 글로 바꿔요. 영상은 보내지 않아요.
+                  </p>
+                )}
+                <button className="btn primary block" onClick={finishAnswer} disabled={saving}>
+                  {saving ? '정리하는 중…' : '답변 완료'}
                 </button>
               </>
             )}
