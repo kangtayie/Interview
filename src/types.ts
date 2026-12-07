@@ -48,7 +48,7 @@ export type InterviewPhase =
   | 'answering' // 답변 중 (녹화·받아쓰기)
   | 'askingFollowUp' // 꼬리질문을 받아 읽는 중
   | 'answeringFollowUp' // 꼬리질문 답변 중
-  | 'done'; // 질문 5개 끝
+  | 'done'; // 질문을 모두 끝냄
 
 export type ApiMeta = z.infer<typeof ApiMetaSchema>;
 export type ApiError = z.infer<typeof ApiErrorSchema>;

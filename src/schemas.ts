@@ -11,8 +11,8 @@ import { z } from 'zod';
 
 // ─── 상수 ──────────────────────────────────────────────
 
-/** 면접 한 번의 질문 수 (PRD: 5개 고정) */
-export const QUESTION_COUNT = 5;
+/** 면접 한 번의 질문 수 (PRD 5개 고정 → 2026-12-07 사용자 요청으로 3개) */
+export const QUESTION_COUNT = 3;
 
 /** 준비·답변 시간 (PRD #12. 실제 역검 시간 확인 후 #32에서 조정) */
 export const PREP_TIME_MS = 30_000;
@@ -236,8 +236,8 @@ export const RealtimeTokenResponseSchema = z.object({
 // ─── POST /api/feedback ────────────────────────────────
 
 /**
- * 면접이 끝나면 질문 5개를 한 번에 보내 한 번만 호출한다
- * (면접 1회 = 질문 1 + 꼬리질문 5 + 피드백 1 = Claude 7회, PRD 5장 호출 상한 계산 기준).
+ * 면접이 끝나면 질문 3개를 한 번에 보내 한 번만 호출한다
+ * (면접 1회 = 질문 1 + 꼬리질문 3 + 피드백 1 = AI 5회, PRD 5장 호출 상한 계산 기준).
  */
 export const FeedbackRequestSchema = z.object({
   role: RoleSchema,

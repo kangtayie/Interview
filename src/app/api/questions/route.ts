@@ -8,7 +8,7 @@ import { QUESTIONS_JSON_SCHEMA, QUESTIONS_SYSTEM, QuestionsAiSchema, questionsUs
 import type { GeneratedQuestion, QuestionsResponse } from '@/types';
 
 /**
- * POST /api/questions — 직무와 자소서로 면접 질문 5개를 만든다 (PRD #6, #24).
+ * POST /api/questions — 직무와 자소서로 면접 질문 3개를 만든다 (PRD #6, #24).
  *
  * - AI_MODE=live이고 키가 있으면 OpenAI로 만든다 (#33).
  * - 그 밖에는 테스트 데이터로 답한다.

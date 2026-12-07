@@ -3,7 +3,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useInterview } from '@/context/InterviewContext';
-import { MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS } from '@/schemas';
+import { MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS, QUESTION_COUNT } from '@/schemas';
 import { ApiRequestError, generateQuestions } from '@/services/api';
 import type { InterviewSession } from '@/types';
 
@@ -13,7 +13,7 @@ const SAMPLE_RESUME = `저는 대학 시절 교내 앱 개발 동아리에서 �
 이 경험을 통해 기술보다 중요한 것은 팀원 간의 소통과 명확한 목표 설정이라는 것을 배웠습니다.
 입사 후에는 사용자의 목소리에 귀 기울이며 서비스를 빠르게 개선하는 개발자가 되고 싶습니다.`;
 
-/** 입력 화면 (F1): 지원 직무와 자소서를 받아 질문 5개를 만든다 */
+/** 입력 화면 (F1): 지원 직무와 자소서를 받아 질문 QUESTION_COUNT개를 만든다 */
 export default function SetupPage() {
   const { ready } = useInterview();
   if (!ready) return null;
@@ -89,7 +89,7 @@ function SetupForm() {
     <form className="page narrow" onSubmit={handleSubmit}>
       <div className="page-head">
         <h2>면접 정보 입력</h2>
-        <p>지원 직무와 자기소개서를 바탕으로 면접 질문 5개를 만들어 드려요.</p>
+        <p>지원 직무와 자기소개서를 바탕으로 면접 질문 {QUESTION_COUNT}개를 만들어 드려요.</p>
       </div>
 
       <div className="card">

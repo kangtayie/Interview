@@ -16,6 +16,8 @@ const API = 'https://api.openai.com/v1';
 export const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL?.trim() || 'gpt-5.4-mini';
 export const REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL?.trim() || 'gpt-realtime-2.1-mini';
 export const REALTIME_VOICE = process.env.OPENAI_REALTIME_VOICE?.trim() || 'marin';
+/** 면접관 음성 속도 (0.25~1.5, 기본 1.0). 기본 속도는 면접 진행이 늘어져 1.3배로 읽는다 */
+export const REALTIME_SPEED = 1.3;
 
 /** OpenAI 호출 실패. message는 로그용이고, 화면 문구는 라우트가 정한다 */
 export class OpenAiError extends Error {}
@@ -145,7 +147,7 @@ export async function createRealtimeClientSecret(expiresInSec = 60): Promise<{
         audio: {
           // 지원자 목소리는 보내지 않는다. 말 끝 감지도 끈다 (브라우저가 요청할 때만 읽는다)
           input: { turn_detection: null },
-          output: { voice: REALTIME_VOICE },
+          output: { voice: REALTIME_VOICE, speed: REALTIME_SPEED },
         },
       },
     },
