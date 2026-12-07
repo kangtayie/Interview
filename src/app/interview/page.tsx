@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import CameraPreview from '@/components/CameraPreview';
 import Interviewer, { type InterviewerStatus } from '@/components/Interviewer';
 import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
+import { useMedia } from '@/context/MediaContext';
 import { ANSWER_TIME_MS } from '@/schemas';
 import { getFollowUp } from '@/services/api';
 import type { Answer, InterviewSession } from '@/types';
@@ -39,16 +41,30 @@ function findResumePoint(session: InterviewSession): { index: number; part: Part
 
 export default function InterviewPage() {
   const { ready, session } = useInterview();
+  const { stream } = useMedia();
+  // 들어올 때의 스트림만 본다. 면접을 끝내며 카메라를 끈 뒤에 장비 점검으로 되돌아가지 않게 하기 위함
+  const [initialStream] = useState(stream);
   if (!ready) return null;
   if (!session) return <Redirect to="/setup" />;
   const start = findResumePoint(session);
   if (!start) return <Redirect to="/review" />;
-  return <Interview startIndex={start.index} startPart={start.part} />;
+  // 장비 점검에서 연 스트림이 없으면 (새로고침 등) 다시 점검한 뒤 이어서 한다
+  if (!initialStream) return <Redirect to="/check" />;
+  return <Interview startIndex={start.index} startPart={start.part} stream={initialStream} />;
 }
 
-function Interview({ startIndex, startPart }: { startIndex: number; startPart: Part }) {
+function Interview({
+  startIndex,
+  startPart,
+  stream,
+}: {
+  startIndex: number;
+  startPart: Part;
+  stream: MediaStream;
+}) {
   const router = useRouter();
   const { session, updateTurn, completeSession } = useInterview();
+  const { stop: stopMedia } = useMedia();
   const turns = session!.turns;
 
   const [index, setIndex] = useState(startIndex);
@@ -98,7 +114,7 @@ function Interview({ startIndex, startPart }: { startIndex: number; startPart: P
   };
 
   const startAnswer = () => {
-    // TODO(#14·#15): 녹화와 받아쓰기 시작
+    // TODO(#14·#15): 장비 점검에서 받은 stream으로 녹화와 받아쓰기 시작
     setPhase('answering');
     setTimeout(() => answerRef.current?.focus(), 0);
   };
@@ -135,6 +151,7 @@ function Interview({ startIndex, startPart }: { startIndex: number; startPart: P
 
     updateTurn(index, { followUp: { ...turn.followUp!, answer } });
     if (index + 1 >= turns.length) {
+      stopMedia(); // 답변이 다 끝났으니 바로 카메라를 끈다
       completeSession();
       setReaction('수고하셨습니다. 이것으로 면접을 마치겠습니다.');
       setPhase('ending');
@@ -146,6 +163,7 @@ function Interview({ startIndex, startPart }: { startIndex: number; startPart: P
 
   const quit = () => {
     if (window.confirm('면접을 중단할까요? 지금까지 답한 내용은 남아 있어요.')) {
+      stopMedia();
       router.push('/');
     }
   };
@@ -180,6 +198,7 @@ function Interview({ startIndex, startPart }: { startIndex: number; startPart: P
 
       <div className="split">
         <section className="stage card">
+          <CameraPreview stream={stream} className="self-view" />
           <Interviewer status={interviewerStatus} />
 
           <div className="bubble-area">

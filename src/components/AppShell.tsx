@@ -5,12 +5,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import StepIndicator, { STEPS } from '@/components/StepIndicator';
 import { InterviewProvider, useInterview } from '@/context/InterviewContext';
+import { MediaProvider } from '@/context/MediaContext';
 
 /** 모든 화면에 공통인 상단 바와 본문 영역 */
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <InterviewProvider>
-      <Shell>{children}</Shell>
+      <MediaProvider>
+        <Shell>{children}</Shell>
+      </MediaProvider>
     </InterviewProvider>
   );
 }
