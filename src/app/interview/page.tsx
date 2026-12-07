@@ -9,6 +9,7 @@ import { useInterview } from '@/context/InterviewContext';
 import { useMedia } from '@/context/MediaContext';
 import { useInterviewerVoice, VOICE_ENGINE_LABELS } from '@/hooks/useInterviewerVoice';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { playGo, playTick } from '@/lib/beep';
 import { ANSWER_TIME_MS } from '@/schemas';
 import { getFollowUp } from '@/services/api';
 import type { Answer, InterviewSession } from '@/types';
@@ -156,6 +157,7 @@ function Interview({
 
   const startAnswer = () => {
     // TODO(#14): 장비 점검에서 받은 stream으로 녹화 시작
+    playGo();
     changeAnswerText('');
     setPhase('answering');
     if (speech.supported) {
@@ -174,14 +176,16 @@ function Interview({
     startAnswerRef.current = startAnswer;
   });
 
-  // 질문을 다 읽으면 3, 2, 1을 세고 저절로 답변을 시작한다
+  // 질문을 다 읽으면 3, 2, 1을 "삡" 소리와 함께 세고, "삐-" 소리와 함께 저절로 답변을 시작한다
   useEffect(() => {
     if (phase !== 'ready') return;
     let left = COUNTDOWN_SEC;
+    playTick();
     const timer = setInterval(() => {
       left -= 1;
       if (left > 0) {
         setCountdown(left);
+        playTick();
         return;
       }
       clearInterval(timer);
