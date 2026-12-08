@@ -28,6 +28,7 @@
 | `/review` | 다시 보기 | ✅ 영상·받아쓴 글. 🚧 말하기 지표(#16)·AI 피드백(#13)은 준비 중 |
 | `/coins` | 코인 구매 | ✅ 계좌이체 구매 요청(1~10개), 내 요청 내역. 면접 1회 = 1코인 |
 | `/admin/coins` | 코인 충전 관리 | ✅ 관리자가 입금 확인 후 충전·거절, 이메일로 직접 넣기·빼기 |
+| `/admin/stats` | 방문·이탈 통계 | ✅ 관리자만. 날짜별 방문·방문자·가입자, 유입 경로, 기기, 단계별 이탈, 코인 부족 이탈 |
 | `/history` | 지난 면접 | ✅ 목록 열기·삭제. 🚧 점수 요약(#20)은 준비 중 |
 | `/privacy`, `/terms` | 개인정보처리방침, 이용약관 | ✅ 모든 화면 아래 푸터에서 링크 |
 
@@ -152,6 +153,21 @@ git push -u origin 7-feat/작업내용
 - 충전: 관리자가 `/admin/coins`에서 통장의 입금자·금액을 확인하고 '입금 확인 · 충전'을 누르면 그 계정에 코인이 들어간다.
   안내 기한은 요청 후 1~12시간이고, 12시간이 지난 요청은 빨갛게 보인다. 요청 없이 이메일로 코인을 넣거나 뺄 수도 있다.
 
+### 방문 통계 설정 (#55)
+
+1. SQL Editor에 `supabase/migrations/20261209000000_analytics.sql`을 붙여 넣고 Run → 이용 기록 표(`analytics_events`, `analytics_excluded_visitors`)와
+   DB 함수 `log_event()`, `admin_analytics()`가 생긴다. 코인 SQL(`20261208120000_coins.sql`) 다음에 실행한다. 여러 번 실행해도 된다.
+2. 관리자 계정(`app_admins`)으로 `/admin/stats`를 연다. `/admin/coins` 머리에도 링크가 있다.
+
+흐름
+- 기록: 화면이 단계마다 `POST /api/events`로 보내고, 서버가 `log_event()`로 넣는다. 표는 누구도 직접 읽거나 쓰지 못한다.
+  IP·이름·이메일은 넣지 않는다. 방문자는 브라우저에 저장한 무작위 번호로만 구분하고, 30분 넘게 쉬었다가 오면 새 방문으로 센다.
+- 관리자 제외: 관리자 계정의 기록은 넣지 않고, 그 브라우저의 로그인 전 기록도 통계에서 뺀다.
+- 보관: 1년 지난 기록은 `log_event()`가 지운다.
+- 유입 경로: 처음 들어온 경로만 기억한다. `?from=값` > 에브리타임에서 온 링크 > 다른 사이트 주소 > `direct`(주소 입력·QR 등).
+  홍보 링크는 루트 주소에 붙인다: 에브리타임 `https://aiin.ai.kr/?from=eta`, 포스터 QR `https://aiin.ai.kr/?from=qr`
+  (영문 소문자·숫자·`-`·`_` 30자까지).
+
 ## 서버 API
 
 | 경로 | 하는 일 |
@@ -165,6 +181,8 @@ git push -u origin 7-feat/작업내용
 | `GET /api/coins`, `POST /api/coins/start` | 내 코인·구매 요청 조회, 면접 시작(코인 1개 차감) |
 | `POST /api/coins/requests`, `DELETE /api/coins/requests/[id]` | 계좌이체 구매 요청, 취소 |
 | `GET /api/admin/coins`, `POST /api/admin/coins/[id]`, `POST /api/admin/coins/adjust` | 관리자: 요청 목록, 승인·거절, 직접 넣기·빼기 |
+| `POST /api/events` | 이용 기록 1건 (항상 204) |
+| `GET /api/admin/stats?range=today\|7d\|all` | 관리자: 방문·이탈 통계 |
 
 AI 응답에는 `meta { mode, notice }`가 붙고, 실패하면 `{ error: { code, message } }`를 돌려줍니다. `message`는 화면에 그대로 보여 줄 수 있는 한국어 문구입니다.
 
@@ -182,7 +200,7 @@ src/
   services/api.ts            ← 화면이 서버를 부르는 창구
   context/                   ← 페이지 간 공유 상태 (면접 회차, 카메라·마이크, 로그인, 지난 면접)
   hooks/                     ← 녹화, 받아쓰기, 면접관 음성, 마이크 소리 크기
-  lib/                       ← 문서 글자 뽑기, PDF 검사, 기록 저장(IndexedDB·서버), 입 모양 등
+  lib/                       ← 문서 글자 뽑기, PDF 검사, 기록 저장(IndexedDB·서버), 이용 기록, 입 모양 등
   components/                ← 가상 면접관, 다시 보기, 사이드바·푸터 등 화면 조각
   schemas.ts                 ← 화면·서버 데이터 약속 (zod), 질문 수·시간 같은 상수
   types.ts                   ← 공통 타입
