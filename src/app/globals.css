@@ -136,6 +136,21 @@ input, textarea { font: inherit; color: inherit; }
 .eyebrow { color: var(--primary); font-weight: 600; font-size: 14px; }
 .hero h1 { font-size: 34px; letter-spacing: -0.02em; }
 .hero-sub { color: var(--muted); font-size: 16px; max-width: 480px; margin-bottom: 8px; }
+.hero-cta-placeholder { visibility: hidden; }
+.home-google-btn { min-width: 240px; }
+.home-error { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--orange-soft); color: #8a4b00; font-size: 13px; }
+.home-legal { margin: 0; font-size: 12px; color: var(--muted); }
+.home-legal a { color: inherit; text-decoration: underline; }
+
+/* ---------- 약관 (개인정보처리방침·이용약관) ---------- */
+.legal { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; line-height: 1.75; }
+.legal h2 { font-size: 26px; }
+.legal h3 { font-size: 17px; margin-top: 12px; }
+.legal ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.legal table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.legal th, .legal td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+.legal th { background: var(--surface); }
+.legal .wrap { overflow-x: auto; }
 .recent { display: flex; flex-direction: column; gap: 12px; }
 .recent-head { display: flex; justify-content: space-between; align-items: center; }
 .recent-head h4 { font-size: 15px; }
