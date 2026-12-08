@@ -216,8 +216,10 @@ function StatsBody({
                 <Bar value={n} max={funnelTop} />
                 <b className="stat-num">{n.toLocaleString()}</b>
                 <span className="stat-note">
-                  {keep === null ? (
+                  {i === 0 ? (
                     '기준'
+                  ) : keep === null ? (
+                    '–'
                   ) : (
                     <>
                       {keep}% 남음 · <span className="stat-drop">{100 - keep}% 이탈</span>
