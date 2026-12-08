@@ -270,7 +270,8 @@ function SetupForm() {
                 {readingFile ? '확인하는 중…' : '파일 올리기'}
               </label>
               <span className="muted small">
-                PDF·Word·한글·txt, 최대 {MAX_DOC_BYTES / (1024 * 1024)}MB (PDF는 {MAX_PDF_BYTES / (1024 * 1024)}MB)
+                {/* PDF는 3MB까지지만, 넘으면 올릴 때 오류 문구로 알린다 */}
+                PDF · HWP · HWPX · DOCX · TXT · 최대 {MAX_DOC_BYTES / (1024 * 1024)}MB
               </span>
             </div>
           )}
