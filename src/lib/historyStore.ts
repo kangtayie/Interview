@@ -3,6 +3,7 @@ import type { InterviewSession } from '@/types';
 
 /**
  * 면접 기록과 답변 영상을 브라우저(IndexedDB)에 저장한다. 서버로는 보내지 않는다.
+ * 로그인하면 면접 기록은 계정(서버)에 저장하고, 영상은 계속 여기에만 둔다 (#39, remoteHistory.ts).
  * 브라우저에서만 부를 수 있다 (서버 렌더링 중에는 indexedDB가 없다).
  *
  * - sessions: 끝난 면접 기록 (질문·받아쓴 글·피드백)
@@ -94,7 +95,24 @@ export async function deleteSession(id: string): Promise<void> {
   });
 }
 
+/** 면접 기록만 지우고 영상은 남긴다 (로그인 뒤 기록을 계정으로 옮길 때, #39) */
+export async function deleteSessionRecord(id: string): Promise<void> {
+  await run([SESSIONS], 'readwrite', (tx) => tx.objectStore(SESSIONS).delete(id));
+}
+
 // ─── 답변 영상 (#14) ───────────────────────────────────
+
+/** 면접 하나의 답변 영상을 모두 지운다 (계정에 저장된 기록을 지울 때, #39) */
+export async function deleteVideosOf(sessionId: string): Promise<void> {
+  await run([VIDEOS], 'readwrite', (tx) => {
+    tx.objectStore(VIDEOS).index(BY_SESSION).openKeyCursor(IDBKeyRange.only(sessionId)).onsuccess = (e) => {
+      const cursor = (e.target as IDBRequest<IDBCursor | null>).result;
+      if (!cursor) return;
+      tx.objectStore(VIDEOS).delete(cursor.primaryKey);
+      cursor.continue();
+    };
+  });
+}
 
 /** 답변 하나의 영상 키. 같은 답변을 다시 녹화하면 덮어쓴다 */
 export const videoKeyFor = (sessionId: string, questionId: string, part: 'main' | 'follow') =>

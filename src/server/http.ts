@@ -10,6 +10,7 @@ type ErrorCode = ApiError['error']['code'];
 
 const STATUS: Record<ErrorCode, number> = {
   invalid_request: 400,
+  unauthorized: 401,
   pdf_too_large: 413,
   not_pdf: 415,
   upstream_error: 502,

@@ -18,11 +18,13 @@ import type {
   FollowUpSchema,
   GeneratedQuestionSchema,
   InterviewSessionSchema,
+  MeResponseSchema,
   QuestionFeedbackSchema,
   QuestionTurnSchema,
   QuestionsRequestSchema,
   QuestionsResponseSchema,
   ResumeInputSchema,
+  SessionsResponseSchema,
   SentenceImprovementSchema,
   SpeechMetricsSchema,
   TranscriptSegmentSchema,
@@ -59,3 +61,5 @@ export type FollowUpResponse = z.infer<typeof FollowUpResponseSchema>;
 export type RealtimeTokenResponse = z.infer<typeof RealtimeTokenResponseSchema>;
 export type FeedbackRequest = z.infer<typeof FeedbackRequestSchema>;
 export type FeedbackResponse = z.infer<typeof FeedbackResponseSchema>;
+export type MeResponse = z.infer<typeof MeResponseSchema>;
+export type SessionsResponse = z.infer<typeof SessionsResponseSchema>;
