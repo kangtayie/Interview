@@ -1,7 +1,47 @@
-# aiin MVP
+# aiin 모의면접
 
-지원 직무와 자소서를 넣으면 질문 3개를 만들고, 가상 면접관이 질문과 압박형 꼬리질문을 이어 가는 모의면접 Next.js + TypeScript 앱입니다.
-AI는 테스트 모드(mock)로 동작해 API 키 없이 실행됩니다. 음성·영상 기능은 차례로 붙이는 중입니다. 앞으로 만들 기능과 구조는 [PRD.md](PRD.md)를 보세요.
+**내 자기소개서로 하는 실전 면접 연습 서비스**입니다.
+지원 직무와 자소서를 넣으면 AI가 내 자소서에 맞춘 면접 질문 3개를 만듭니다. 가상 면접관이 질문을 소리 내어 읽고, 내 답변을 듣고 나면 답변 속 내용을 파고드는 압박형 꼬리질문을 이어서 묻습니다.
+면접이 끝나면 질문마다 녹화된 내 영상과 받아쓴 답변을 다시 볼 수 있습니다.
+
+> 개발 중인 MVP입니다. API 키 없이도 테스트 모드(mock)로 처음부터 끝까지 동작합니다.
+> 기능 목표, 면접 규칙, 할 일 전체는 [PRD.md](PRD.md)에 있습니다.
+
+## 주요 기능
+
+| 단계 | 하는 일 |
+| --- | --- |
+| 1. 정보 입력 | 지원 직무를 고르고 자소서를 넣습니다. 붙여넣기, PDF(3MB까지), Word(docx)·한글(hwp·hwpx)·txt(25MB까지)를 받습니다 |
+| 2. 장비 점검 | 카메라·마이크를 각각 켜고 끄며 내 얼굴을 미리 봅니다. 권한이 막혔을 때 푸는 방법도 안내합니다 |
+| 3. 면접 진행 | 면접관이 질문을 읽어 주면 3초 뒤 답변을 시작합니다(답변 90초, 자기소개는 60초). 답변하는 동안 녹화와 받아쓰기가 함께 돌고, 끝나면 꼬리질문 1개를 이어서 묻습니다 |
+| 4. 다시 보기 | 질문별로 녹화 영상(재생·내 컴퓨터에 저장)과 받아쓴 답변을 봅니다 |
+| 지난 면접 | 이전 면접 기록을 열거나 지웁니다. Google로 로그인하면 계정에 저장돼 다른 기기에서도 보입니다 |
+
+## 개발 현황
+
+| 경로 | 화면 | 지금 되는 것 |
+| --- | --- | --- |
+| `/` | 홈 | ✅ Google로 시작하기 (로그인을 켰을 때) |
+| `/setup` | 정보 입력 | ✅ 질문 3개 생성. PDF는 AI가 직접 읽고, docx·hwp는 브라우저에서 글자만 뽑아 보냄 |
+| `/check` | 장비 점검 | ✅ 카메라·마이크 켜기, 장치 고르기, 권한 거부 안내 |
+| `/interview` | 면접 진행 | ✅ 음성 질문 → 답변 녹화·받아쓰기 → 꼬리질문. 🚧 준비 30초 타이머는 아직 없음 |
+| `/review` | 다시 보기 | ✅ 영상·받아쓴 글. 🚧 말하기 지표(#16)·AI 피드백(#13)은 준비 중 |
+| `/history` | 지난 면접 | ✅ 목록 열기·삭제. 🚧 점수 요약(#20)은 준비 중 |
+| `/privacy`, `/terms` | 개인정보처리방침, 이용약관 | ✅ 모든 화면 아래 푸터에서 링크 |
+
+받아쓰기는 Chrome의 Web Speech API를 씁니다. 다른 브라우저에서는 받아쓰기 없이 안내 문구가 나옵니다.
+
+## 기술 스택
+
+- **앱**: Next.js (App Router) · React · TypeScript
+- **데이터 검사**: zod (화면과 서버가 주고받는 데이터 모양을 `src/schemas.ts` 한곳에서 정의)
+- **AI**: OpenAI API, 서버에서만 호출
+  - 자소서 분석·질문 생성: `gpt-6-sol`
+  - 꼬리질문: `gpt-5.4-mini`
+  - 면접관 음성: `gpt-realtime-2.1-mini`
+- **면접관 음성**: Azure 음성(키가 있으면 1순위) → OpenAI Realtime → 브라우저 음성 → 글로만, 순서로 쓸 수 있는 것을 고릅니다
+- **로그인·기록**: Supabase (Google 로그인, Postgres + RLS). 영상은 항상 브라우저(IndexedDB)에만 저장
+- **품질 관리**: ESLint, GitHub Actions CI, git 훅
 
 ## 팀원용 시작 가이드
 
@@ -20,9 +60,9 @@ npm install
 npm run dev
 ```
 
-브라우저에서 http://localhost:3000 을 열면 됩니다. 종료는 터미널에서 `Ctrl + C`.
+브라우저(Chrome 권장)에서 http://localhost:3000 을 열면 됩니다. 종료는 터미널에서 `Ctrl + C`.
 
-> 테스트용 자소서는 `samples/` 폴더에 있습니다. `/setup` 화면에서 txt 파일을 업로드하거나 내용을 붙여넣어 보세요.
+> 테스트용 자소서는 `samples/` 폴더에 있습니다. `/setup` 화면에서 파일을 올리거나 내용을 붙여넣어 보세요.
 
 ### 2. 작업할 때마다: 이슈 → 브랜치 → 커밋 → PR
 
@@ -56,12 +96,18 @@ git push -u origin 7-feat/작업내용
 
 ## 환경변수
 
-`.env.example`을 복사해 `.env.local`을 만들면 됩니다. **아무것도 안 만들어도 테스트 모드로 동작합니다.**
+`.env.example`을 복사해 `.env.local`을 만들면 됩니다. **아무것도 안 만들어도 테스트 모드로 동작합니다.** 항목마다 자세한 설명은 `.env.example`에 있습니다.
 
 | 이름 | 값 | 설명 |
 | --- | --- | --- |
-| `AI_MODE` | `mock` (기본) / `live` | `mock`이면 Claude 없이 가짜 데이터로 동작. `live` 실제 연결은 M2에서 |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | (선택) | 넣으면 Google 로그인과 계정별 면접 기록 저장이 켜진다. 비우면 기록은 브라우저에만 (#39) |
+| `AI_MODE` | `mock` (기본) / `live` | `mock`이면 AI를 부르지 않고 테스트 데이터로 동작. `live`면 OpenAI를 부르고, 키가 없거나 호출이 실패하면 테스트 데이터로 답하며 화면에 알림 |
+| `OPENAI_API_KEY` | (`live`일 때) | OpenAI API 키 |
+| `OPENAI_RESUME_MODEL`, `OPENAI_TEXT_MODEL`, `OPENAI_REALTIME_MODEL`, `OPENAI_REALTIME_VOICE` | (선택) | 모델·목소리를 바꿀 때만. 비우면 위 기술 스택의 기본값 |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_SPEECH_VOICE` | (선택) | 면접관 음성. 키가 있으면 `AI_MODE`와 상관없이 1순위로 씀 (무료 F0 등급, 매달 50만 자) |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | (선택) | 넣으면 Google 로그인과 계정별 면접 기록 저장이 켜짐. 비우면 기록은 브라우저에만 (#39) |
+
+> ⚠️ API 키는 화면 코드나 `NEXT_PUBLIC_` 접두사 환경변수에 넣지 마세요. 브라우저에 그대로 노출됩니다.
+> 키는 로컬은 `.env.local`, 배포는 Vercel 환경변수에 두고, 서버 코드(`/api/*` 라우트)에서만 읽으세요.
 
 ### 로그인 설정 (#39, 선택)
 
@@ -80,54 +126,55 @@ git push -u origin 7-feat/작업내용
    누구나 로그인하게 하려면 배포 뒤 브랜딩에 홈페이지, `/privacy`(개인정보처리방침), `/terms`(이용약관) 주소와 승인된 도메인을 넣고 '앱 게시'를 누른다.
 
 키를 넣으면 로그인해야 면접을 할 수 있습니다. 시작 화면(`/`)에서 Google로 로그인하면 정보 입력(`/setup`) → 장비 점검(`/check`)으로 이어지고,
-로그인하지 않고 면접 화면을 열면 시작 화면으로 돌아갑니다(`src/proxy.ts`). 키가 없으면 예전처럼 로그인 없이 쓰고 기록은 브라우저에만 남습니다.
-로그인하면 면접 기록(질문·받아쓴 글·피드백)은 계정에 저장되고, 답변 영상은 지금처럼 그 브라우저에만 남습니다.
+로그인하지 않고 면접 화면을 열면 시작 화면으로 돌아갑니다(`src/proxy.ts`). 키가 없으면 로그인 없이 쓰고 기록은 브라우저에만 남습니다.
+로그인하면 면접 기록(질문·받아쓴 글)은 계정에 저장되고, 답변 영상은 그 브라우저에만 남습니다.
 로그인 전에 브라우저에 저장해 둔 기록은 처음 로그인할 때 계정으로 옮겨집니다.
 
-## 화면 흐름
+## 서버 API
 
-| 경로 | 화면 | 현재 상태 |
-| --- | --- | --- |
-| `/` | 홈 (로그인 전: Google로 시작하기) | 완성 |
-| `/setup` | 지원 직무·자소서 입력 → 질문 3개 생성 | 질문은 서버 `POST /api/questions` (테스트 모드), PDF(3MB까지)·txt·md 업로드 가능, PDF는 `gpt-6-sol`이 읽고 질문 생성 (#22) |
-| `/check` | 장비 점검 | 뼈대만 (카메라 #3, 마이크 미터 #18) |
-| `/interview` | 질문 3개 × (본 질문 → 답변 → 꼬리질문 → 답변) | 꼬리질문은 화면 임시 목업(#8), 음성 대신 텍스트 입력(#11·#15) |
-| `/review` | 질문별 답변 다시 보기 | 답변 글과 영상(재생·내 컴퓨터에 저장), 지표 #16·피드백 #13 자리만 |
-| `/history` | 지난 면접 목록 | 로그인하면 계정, 아니면 브라우저에 저장된 기록 (#39) |
-| `/privacy`, `/terms` | 개인정보처리방침, 이용약관 | 로그인 없이 열림. 모든 화면 아래 푸터에서 링크. 문의 메일은 `src/lib/legal.ts` (#39) |
+| 경로 | 하는 일 |
+| --- | --- |
+| `POST /api/questions` | 직무·자소서(글 또는 PDF)로 질문 3개 생성 |
+| `POST /api/follow-up` | 질문과 받아쓴 답변으로 꼬리질문 1개 생성 |
+| `GET /api/tts`, `POST /api/tts` | Azure 음성을 쓸 수 있는지 확인, 문장을 음성으로 변환 |
+| `POST /api/realtime-token` | OpenAI Realtime 음성용 임시 토큰 발급 |
+| `GET /api/me` | 로그인 상태 |
+| `/api/sessions`, `/api/sessions/[id]` | 내 면접 기록 읽기·저장·삭제 (로그인했을 때) |
 
-## 구조
+AI 응답에는 `meta { mode, notice }`가 붙고, 실패하면 `{ error: { code, message } }`를 돌려줍니다. `message`는 화면에 그대로 보여 줄 수 있는 한국어 문구입니다.
+
+## 폴더 구조
 
 ```
 src/
   app/                       ← 화면(경로) — page.tsx 하나가 화면 하나
-    layout.tsx               ← 공통 레이아웃 (상단 바, 진행 단계)
-    setup/ check/ interview/ review/ history/
-  app/api/questions/         ← 서버 API (질문 생성)
-  app/api/me, api/sessions/  ← 로그인 상태, 내 면접 기록 읽기·저장·삭제 (#39)
-  app/auth/                  ← Google 로그인·콜백·로그아웃 (#39)
-  proxy.ts                   ← 요청마다 로그인 토큰 갱신 (#39)
-  server/                    ← 서버 전용 코드 (테스트 모드 스위치, 가짜 데이터)
+    layout.tsx               ← 공통 레이아웃
+    setup/ check/ interview/ review/ history/ privacy/ terms/
+    api/                     ← 서버 API (위 표)
+    auth/                    ← Google 로그인·콜백·로그아웃
+  proxy.ts                   ← 요청마다 로그인 토큰 갱신, 로그인 안 했으면 시작 화면으로
+  server/                    ← 서버 전용 코드 (테스트 모드 스위치, OpenAI·Azure·Supabase 호출, 프롬프트, 테스트 데이터)
   services/api.ts            ← 화면이 서버를 부르는 창구
-  schemas.ts                 ← 화면·서버 데이터 약속 (zod)
-  context/InterviewContext   ← 페이지 간 공유 상태 (sessionStorage 저장)
-  context/AuthContext        ← 로그인 상태 (#39)
-  context/HistoryContext     ← 지난 면접 목록. 로그인하면 계정, 아니면 브라우저(IndexedDB)
+  context/                   ← 페이지 간 공유 상태 (면접 회차, 카메라·마이크, 로그인, 지난 면접)
+  hooks/                     ← 녹화, 받아쓰기, 면접관 음성, 마이크 소리 크기
+  lib/                       ← 문서 글자 뽑기, PDF 검사, 기록 저장(IndexedDB·서버), 입 모양 등
+  components/                ← 가상 면접관, 다시 보기, 사이드바·푸터 등 화면 조각
+  schemas.ts                 ← 화면·서버 데이터 약속 (zod), 질문 수·시간 같은 상수
+  types.ts                   ← 공통 타입
 supabase/migrations/         ← DB 테이블과 권한(RLS) SQL
-  components/Interviewer.tsx ← 가상 면접관 (추후 TTS/아바타 연결 지점)
-  types.ts                   ← 화면·서비스 공통 타입
+samples/                     ← 테스트용 자소서
 ```
 
-## 나중에 실제 기능 붙이는 곳
+## 남은 작업 찾기
 
-코드에서 `TODO(#번호)`로 검색하면 PRD 할 일 번호별 연결 지점이 나옵니다.
+코드에서 `TODO(#번호)`로 검색하면 PRD 할 일 번호별로 아직 비어 있는 곳이 나옵니다.
 
-- **질문 생성 (Claude)** — `app/api/questions/route.ts` (`TODO(#24)`)
-- **꼬리질문** — `services/api.ts` `getFollowUp()` (`TODO(#8)`)
-- **자소서 PDF** — `app/setup/page.tsx` `handleFile()` (`TODO(#21)`)
-- **카메라·마이크** — `app/check/page.tsx` (`TODO(#3)`, `TODO(#18)`)
-- **음성·녹화** — `app/interview/page.tsx` (녹화 `hooks/useAnswerRecorder.ts`, 영상 저장 `lib/historyStore.ts`)
-- **다시 보기** — `app/review/page.tsx` (`TODO(#13)` 피드백, `TODO(#16)` 지표. 영상은 `components/AnswerVideo.tsx`)
+- **말하기 지표** — `components/ReviewView.tsx` (`TODO(#16)`)
+- **AI 피드백** (기준별 점수, 문장 단위 개선점) — `components/ReviewView.tsx` (`TODO(#13)`)
+- **지난 면접 점수 요약** — `app/history/page.tsx` (`TODO(#20)`)
+- **AI 호출 횟수 상한** — `app/api/tts/route.ts`, `app/api/realtime-token/route.ts` (`TODO(#27)`)
 
-> ⚠️ API 키는 클라이언트 코드나 `NEXT_PUBLIC_` 접두사 환경변수에 넣지 마세요. 브라우저에 그대로 노출됩니다.
-> 키는 로컬은 `.env.local`, 배포는 Vercel 환경변수에 두고, 서버 코드(`/api/*` 라우트)에서만 읽으세요.
+## 문서
+
+- [PRD.md](PRD.md): 기능 목표, 면접 규칙, 할 일 목록
+- [CONTRIBUTING.md](CONTRIBUTING.md): 이슈·브랜치·커밋·PR 규칙
