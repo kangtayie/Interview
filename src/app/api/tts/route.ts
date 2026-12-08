@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AzureSpeechError, hasAzureSpeech, synthesize } from '@/server/azureSpeech';
+import { ticketGate } from '@/server/coins';
 import { jsonError, readJson } from '@/server/http';
 
 /**
@@ -10,7 +11,7 @@ import { jsonError, readJson } from '@/server/http';
  * POST /api/tts : { text, tone? }를 읽은 mp3. tone은 calm(기본)·firm(압박형 꼬리질문). 한도를 넘었거나(429) 실패하면 502와 함께 code를 돌려준다.
  *
  * AI_MODE와 상관없이 키만 있으면 쓴다 (무료 등급이라 테스트 모드에서도 부담이 없다).
- * TODO(#27): 호출 횟수 상한. 배포 전 이 라우트도 상한에 넣는다.
+ * POST는 질문을 만든 면접권이 있어야 한다 (로그인 기능이 꺼진 서버는 통과).
  */
 
 /** 한 번에 읽는 문장 최대 길이. 질문 + 맞장구가 넉넉히 들어간다 */
@@ -29,6 +30,8 @@ export async function POST(request: Request) {
   const parsed = body === null ? null : TtsRequestSchema.safeParse(body);
   if (!parsed?.success) return jsonError('invalid_request', `읽을 문장을 1~${MAX_TEXT_CHARS}자로 보내 주세요.`);
   if (!hasAzureSpeech()) return jsonError('upstream_error', '서버에 Azure 음성 키가 없어요.');
+  const blocked = await ticketGate(request, { consume: false });
+  if (blocked) return blocked;
 
   try {
     const audio = await synthesize(parsed.data.text, parsed.data.tone);

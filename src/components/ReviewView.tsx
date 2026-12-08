@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import AnswerVideo from '@/components/AnswerVideo';
-import { useInterview } from '@/context/InterviewContext';
+import { useStartNewInterview } from '@/lib/useStartNewInterview';
 import type { Answer, InterviewSession } from '@/types';
 
 /**
@@ -34,16 +33,10 @@ function videoFileName(session: InterviewSession, n: number, part: 'main' | 'fol
 }
 
 export default function ReviewView({ session }: { session: InterviewSession }) {
-  const router = useRouter();
-  const { reset } = useInterview();
+  const { start: newInterview, starting } = useStartNewInterview();
   const [selected, setSelected] = useState(0);
   const turns = session.turns;
   const turn = turns[selected];
-
-  const newInterview = () => {
-    reset();
-    router.push('/setup');
-  };
 
   return (
     <div className="page wide">
@@ -107,8 +100,8 @@ export default function ReviewView({ session }: { session: InterviewSession }) {
       </div>
 
       <div className="actions">
-        <button className="btn primary" onClick={newInterview}>
-          새 면접 시작
+        <button className="btn primary" onClick={() => void newInterview()} disabled={starting}>
+          {starting ? '시작하는 중…' : '새 면접 시작'}
         </button>
       </div>
     </div>

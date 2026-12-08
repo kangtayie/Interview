@@ -11,6 +11,12 @@ type ErrorCode = ApiError['error']['code'];
 const STATUS: Record<ErrorCode, number> = {
   invalid_request: 400,
   unauthorized: 401,
+  /** 관리자만 할 수 있는 일 */
+  forbidden: 403,
+  /** 코인이 없어 면접을 시작할 수 없음 */
+  no_coins: 402,
+  /** 면접권 없이 AI를 부름 (시작 버튼을 거치지 않음) */
+  no_ticket: 402,
   pdf_too_large: 413,
   not_pdf: 415,
   upstream_error: 502,

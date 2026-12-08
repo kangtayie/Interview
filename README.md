@@ -26,6 +26,8 @@
 | `/check` | 장비 점검 | ✅ 카메라·마이크 켜기, 장치 고르기, 권한 거부 안내 |
 | `/interview` | 면접 진행 | ✅ 음성 질문 → 답변 녹화·받아쓰기 → 꼬리질문. 🚧 준비 30초 타이머는 아직 없음 |
 | `/review` | 다시 보기 | ✅ 영상·받아쓴 글. 🚧 말하기 지표(#16)·AI 피드백(#13)은 준비 중 |
+| `/coins` | 코인 구매 | ✅ 계좌이체 구매 요청(1~10개), 내 요청 내역. 면접 1회 = 1코인 |
+| `/admin/coins` | 코인 충전 관리 | ✅ 관리자가 입금 확인 후 충전·거절, 이메일로 직접 넣기·빼기 |
 | `/history` | 지난 면접 | ✅ 목록 열기·삭제. 🚧 점수 요약(#20)은 준비 중 |
 | `/privacy`, `/terms` | 개인정보처리방침, 이용약관 | ✅ 모든 화면 아래 푸터에서 링크 |
 
@@ -104,6 +106,7 @@ git push -u origin 7-feat/작업내용
 | `OPENAI_API_KEY` | (`live`일 때) | OpenAI API 키 |
 | `OPENAI_RESUME_MODEL`, `OPENAI_TEXT_MODEL`, `OPENAI_REALTIME_MODEL`, `OPENAI_REALTIME_VOICE` | (선택) | 모델·목소리를 바꿀 때만. 비우면 위 기술 스택의 기본값 |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_SPEECH_VOICE` | (선택) | 면접관 음성. 키가 있으면 `AI_MODE`와 상관없이 1순위로 씀 (무료 F0 등급, 매달 50만 자) |
+| `COIN_BANK_NAME`, `COIN_BANK_ACCOUNT`, `COIN_BANK_HOLDER` | (선택) | 코인 계좌이체 입금 계좌. 로그인한 사용자의 구매 화면에만 보임. 비우면 구매 요청을 받지 않음 |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | (선택) | 넣으면 Google 로그인과 계정별 면접 기록 저장이 켜짐. 비우면 기록은 브라우저에만 (#39) |
 
 > ⚠️ API 키는 화면 코드나 `NEXT_PUBLIC_` 접두사 환경변수에 넣지 마세요. 브라우저에 그대로 노출됩니다.
@@ -130,6 +133,23 @@ git push -u origin 7-feat/작업내용
 로그인하면 면접 기록(질문·받아쓴 글)은 계정에 저장되고, 답변 영상은 그 브라우저에만 남습니다.
 로그인 전에 브라우저에 저장해 둔 기록은 처음 로그인할 때 계정으로 옮겨집니다.
 
+### 코인 설정 (면접 1회 = 1코인)
+
+로그인을 켜면 코인도 함께 켜집니다. 로그인 기능이 꺼진 서버(로컬 개발)는 코인 없이 면접합니다.
+
+1. SQL Editor에 `supabase/migrations/20261208120000_coins.sql`을 붙여 넣고 Run → 지갑·구매 요청·면접권·코인 내역 표와 DB 함수가 생긴다.
+   코인은 사용자가 표를 직접 고칠 수 없고 DB 함수로만 바뀐다. 관리자 계정은 이 파일의 `app_admins`에 적는다.
+2. `.env.local`과 Vercel 환경변수에 입금 계좌 `COIN_BANK_NAME`, `COIN_BANK_ACCOUNT`, `COIN_BANK_HOLDER`를 넣는다.
+
+흐름
+- 가격: 정가 5,000원, 지금은 90% 할인해 1코인 500원. 실제 금액은 DB 함수 `coin_unit_price()`가 정하고, 정가는 `src/services/coins.ts`의 `COIN_LIST_PRICE`.
+- 시작: '면접 연습 시작하기'를 누르면 `POST /api/coins/start`가 코인 1개를 쓰고 면접권을 준다. 관리자는 차감하지 않는다.
+  코인이 없으면 `/coins`(구매)로 간다. 질문을 만들기 전에 나갔다면 24시간 안에 다시 눌러도 다시 차감하지 않는다.
+- AI: 질문 만들기(`/api/questions`)는 면접권을 1번 쓴다(1장으로 3번까지, 24시간). 꼬리질문·면접관 음성은 질문을 만든 면접권이 있어야 한다.
+- 구매: `/coins`에서 코인 수(1~10개)를 고르고 계좌로 입금한 뒤 입금자 이름으로 요청한다.
+- 충전: 관리자가 `/admin/coins`에서 통장의 입금자·금액을 확인하고 '입금 확인 · 충전'을 누르면 그 계정에 코인이 들어간다.
+  안내 기한은 요청 후 1~12시간이고, 12시간이 지난 요청은 빨갛게 보인다. 요청 없이 이메일로 코인을 넣거나 뺄 수도 있다.
+
 ## 서버 API
 
 | 경로 | 하는 일 |
@@ -140,6 +160,9 @@ git push -u origin 7-feat/작업내용
 | `POST /api/realtime-token` | OpenAI Realtime 음성용 임시 토큰 발급 |
 | `GET /api/me` | 로그인 상태 |
 | `/api/sessions`, `/api/sessions/[id]` | 내 면접 기록 읽기·저장·삭제 (로그인했을 때) |
+| `GET /api/coins`, `POST /api/coins/start` | 내 코인·구매 요청 조회, 면접 시작(코인 1개 차감) |
+| `POST /api/coins/requests`, `DELETE /api/coins/requests/[id]` | 계좌이체 구매 요청, 취소 |
+| `GET /api/admin/coins`, `POST /api/admin/coins/[id]`, `POST /api/admin/coins/adjust` | 관리자: 요청 목록, 승인·거절, 직접 넣기·빼기 |
 
 AI 응답에는 `meta { mode, notice }`가 붙고, 실패하면 `{ error: { code, message } }`를 돌려줍니다. `message`는 화면에 그대로 보여 줄 수 있는 한국어 문구입니다.
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { FollowUpRequestSchema, FollowUpResponseSchema } from '@/schemas';
 import { canCallAi, liveMeta, mockMeta } from '@/server/aiMode';
+import { ticketGate } from '@/server/coins';
 import { jsonError, readJson } from '@/server/http';
 import { mockDelay, mockFollowUp } from '@/server/mock';
 import { createStructured, OpenAiError } from '@/server/openai';
@@ -27,6 +28,10 @@ export async function POST(request: Request) {
   if (!parsed?.success) {
     return jsonError('invalid_request', '요청 형식이 올바르지 않아요.');
   }
+
+  // 질문을 만든 면접권이 있어야 한다 (로그인 기능이 꺼진 서버는 통과)
+  const blocked = await ticketGate(request, { consume: false });
+  if (blocked) return blocked;
 
   const { role, question, answerTranscript } = parsed.data;
   const answer = answerTranscript.trim();

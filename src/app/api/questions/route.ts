@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { MAX_PDF_BYTES, QUESTION_COUNT, QuestionsRequestSchema, QuestionsResponseSchema } from '@/schemas';
 import { checkPdfBytes, PDF_MESSAGES } from '@/lib/pdfCheck';
 import { canCallAi, liveMeta, mockMeta } from '@/server/aiMode';
+import { ticketGate } from '@/server/coins';
 import { jsonError, readJson, validationMessage } from '@/server/http';
 import { mockDelay, mockQuestions } from '@/server/mock';
 import { createStructured, OpenAiError, RESUME_MODEL, type PdfInput } from '@/server/openai';
@@ -20,6 +21,7 @@ import type { GeneratedQuestion, QuestionsResponse } from '@/types';
  * - AI_MODE=live이고 키가 있으면 OpenAI `gpt-6-sol`(RESUME_MODEL)이 자소서를 읽고 분석해 질문을 만든다.
  * - PDF는 이 요청 안에서만 쓰고 저장하지 않는다. OpenAI에도 파일로 올리지 않고 base64로 바로 넣는다.
  * - 그 밖에는 테스트 데이터로 답한다.
+ * - 로그인 기능이 켜진 서버에서는 면접권(시작 버튼에서 코인 1개)이 있어야 한다. 면접권 1장으로 3번까지 만든다.
  */
 export const maxDuration = 60;
 
@@ -42,6 +44,10 @@ export async function POST(request: Request) {
   }
 
   const { role, resume } = parsed.data;
+
+  // 입력이 맞는지 본 뒤에 면접권을 쓴다 (형식 오류로 면접권이 줄지 않게)
+  const blocked = await ticketGate(request, { consume: true });
+  if (blocked) return blocked;
 
   // ── PDF 검사: 화면에서도 검사하지만, 서버가 받은 그대로 다시 본다
   let pdf: PdfInput | null = null;

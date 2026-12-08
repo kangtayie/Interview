@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { loginHref, useAuth } from '@/context/AuthContext';
+import { useCoins } from '@/context/CoinContext';
 import { useHistory } from '@/context/HistoryContext';
 
 /** 사이드바 아래 계정 칸 (#39): 로그인 버튼 또는 로그인한 계정과 로그아웃, 기록 저장 안내 */
@@ -9,6 +11,7 @@ export default function AccountBox() {
   const { status, user, error: authError, signOut } = useAuth();
   const pathname = usePathname();
   const { error: historyError, clearError } = useHistory();
+  const { coins } = useCoins();
   const error = historyError ?? authError;
 
   return (
@@ -32,6 +35,29 @@ export default function AccountBox() {
           </a>
           <p className="account-hint">로그인하면 다른 기기에서도 지난 면접을 볼 수 있어요.</p>
         </>
+      )}
+
+      {status === 'signedIn' && coins?.enabled && (
+        <div className="coin-box">
+          {coins.isAdmin ? (
+            <>
+              <span className="coin-count">관리자 · 코인 없이 면접</span>
+              <Link href="/admin/coins" className="coin-link">
+                충전 요청 관리{coins.adminPending > 0 && <b className="coin-badge">{coins.adminPending}</b>}
+              </Link>
+            </>
+          ) : (
+            <>
+              <span className="coin-count">
+                내 코인 <b>{coins.balance}개</b>
+                {coins.pendingRequests > 0 && <span className="side-sub"> · 충전 대기 {coins.pendingRequests}건</span>}
+              </span>
+              <Link href="/coins" className="coin-link">
+                코인 구매
+              </Link>
+            </>
+          )}
+        </div>
       )}
 
       {status === 'signedIn' && user && (

@@ -17,6 +17,7 @@ import {
   RealtimeTokenResponseSchema,
 } from '@/schemas';
 import type {
+  ApiError,
   FollowUpRequest,
   GeneratedQuestion,
   QuestionsRequest,
@@ -24,19 +25,27 @@ import type {
   ResumeInput,
 } from '@/types';
 
-/** 서버가 돌려준 에러 문구를 담는다. 화면은 message를 그대로 보여 주면 된다 */
-export class ApiRequestError extends Error {}
+/** 서버가 돌려준 에러 문구를 담는다. 화면은 message를 그대로 보여 주면 된다. code로 할 일을 고른다 (예: no_coins → 구매 화면) */
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code: ApiError['error']['code'] | 'network' = 'network',
+  ) {
+    super(message);
+  }
+}
 
 const NETWORK_ERROR_MESSAGE = '서버와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
 /** 서버 API를 부르고, 실패하면 사용자에게 보여 줄 문구로 ApiRequestError를 던진다 */
-async function postJson(url: string, body: unknown): Promise<unknown> {
+export async function postJson(url: string, body: unknown, method = 'POST'): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      method,
+      cache: 'no-store',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiRequestError(NETWORK_ERROR_MESSAGE);
@@ -45,7 +54,8 @@ async function postJson(url: string, body: unknown): Promise<unknown> {
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const parsed = ApiErrorSchema.safeParse(data);
-    throw new ApiRequestError(parsed.success ? parsed.data.error.message : NETWORK_ERROR_MESSAGE);
+    if (parsed.success) throw new ApiRequestError(parsed.data.error.message, parsed.data.error.code);
+    throw new ApiRequestError(NETWORK_ERROR_MESSAGE);
   }
   return data;
 }

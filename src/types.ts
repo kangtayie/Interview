@@ -6,7 +6,12 @@
  */
 import type { z } from 'zod';
 import type {
+  AdminCoinListResponseSchema,
+  AdminCoinRequestSchema,
   AnswerSchema,
+  CoinPurchaseRequestSchema,
+  CoinStatusResponseSchema,
+  StartInterviewResponseSchema,
   ApiErrorSchema,
   ApiMetaSchema,
   CriterionScoreSchema,
@@ -63,3 +68,8 @@ export type FeedbackRequest = z.infer<typeof FeedbackRequestSchema>;
 export type FeedbackResponse = z.infer<typeof FeedbackResponseSchema>;
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 export type SessionsResponse = z.infer<typeof SessionsResponseSchema>;
+export type CoinPurchaseRequest = z.infer<typeof CoinPurchaseRequestSchema>;
+export type CoinStatusResponse = z.infer<typeof CoinStatusResponseSchema>;
+export type StartInterviewResponse = z.infer<typeof StartInterviewResponseSchema>;
+export type AdminCoinRequest = z.infer<typeof AdminCoinRequestSchema>;
+export type AdminCoinListResponse = z.infer<typeof AdminCoinListResponseSchema>;

@@ -621,3 +621,54 @@ input[type='range'] { accent-color: var(--primary); }
 .answer-video audio { display: block; width: 100%; }
 .answer-video-bar a.btn { text-decoration: none; }
 .answer-video-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+
+/* ─── 코인 (면접 1회 = 1코인) ─────────────────────────── */
+.home-coin { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.home-coin b { color: var(--text); }
+.home-coin a { color: var(--primary); font-weight: 600; }
+
+.coin-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--primary-soft); font-size: 13px; }
+.coin-count b { color: var(--primary); }
+.coin-link { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; color: var(--primary); font-weight: 600; text-decoration: none; }
+.coin-link:hover { text-decoration: underline; }
+.coin-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; }
+
+.coin-alert { margin: 0; padding: 12px 16px; border-radius: 10px; background: var(--orange-soft); color: #8a4b00; font-size: 14px; }
+.coin-summary { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.coin-summary > div { display: flex; flex-direction: column; gap: 4px; }
+.coin-balance { font-size: 22px; }
+.coin-price { align-items: flex-end; text-align: right; }
+.coin-price strong { font-size: 20px; color: var(--primary); }
+.coin-discount { align-self: flex-end; padding: 2px 8px; border-radius: 6px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; }
+.coin-form { gap: 22px; }
+.coin-stepper { display: flex; align-items: center; gap: 10px; }
+.coin-stepper output { min-width: 48px; text-align: center; font-size: 18px; font-weight: 700; }
+.coin-total { margin: 0; font-size: 15px; }
+.coin-total b { font-size: 18px; }
+.coin-bank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 16px; border: 1px dashed var(--border); border-radius: 10px; background: var(--bg); }
+.coin-account { font-size: 17px; letter-spacing: 0.02em; color: var(--text) !important; }
+.coin-ok { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--green-soft); color: #0b6b35; font-size: 14px; }
+.coin-history h4 { margin-bottom: 10px; }
+.coin-req { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.coin-status { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--muted); white-space: nowrap; }
+.coin-status.pending { background: var(--orange-soft); color: #8a4b00; }
+.coin-status.approved { background: var(--green-soft); color: #0b6b35; }
+.coin-status.rejected { background: #fdecec; color: #b42318; }
+
+.admin-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+.admin-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; cursor: pointer; }
+.admin-tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+.admin-coins .wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-table th, .admin-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; white-space: nowrap; }
+.admin-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-email { white-space: normal !important; word-break: break-all; min-width: 160px; }
+.admin-age { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.admin-age.overdue { color: var(--red); font-weight: 700; }
+.admin-actions { display: flex; align-items: center; gap: 8px; }
+.admin-memo { width: 140px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.admin-adjust { gap: 12px; }
+.admin-adjust-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.admin-adjust-row .field { min-width: 160px; }
+.admin-adjust-row .field.grow { flex: 1; }

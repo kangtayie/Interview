@@ -21,7 +21,7 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
   const { session } = useInterview();
   const { items, ready, remove } = useHistory();
-  const startNewInterview = useStartNewInterview();
+  const { start: startNewInterview, starting } = useStartNewInterview();
   const inProgress = session?.status === 'in_progress' ? session : null;
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
@@ -31,7 +31,7 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
 
   const startNew = () => {
     onNavigate();
-    startNewInterview();
+    void startNewInterview();
   };
 
   const confirmRemove = async (id: string, role: string) => {
@@ -49,8 +49,8 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
         <Image src="/logo.png" alt="aiin" width={383} height={185} className="brand-logo" />
       </Link>
 
-      <button className="btn primary block" onClick={startNew}>
-        + 새 면접
+      <button className="btn primary block" onClick={startNew} disabled={starting}>
+        {starting ? '시작하는 중…' : '+ 새 면접'}
       </button>
 
       <label className="side-search">
