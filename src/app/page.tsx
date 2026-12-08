@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { formatDate } from '@/components/ReviewView';
 import { useHistory } from '@/context/HistoryContext';
 import { useStartNewInterview } from '@/lib/useStartNewInterview';
-import { QUESTION_COUNT } from '@/schemas';
 
 const RECENT_COUNT = 3;
 
@@ -20,8 +19,7 @@ export default function Home() {
         <p className="eyebrow">내 자소서로 하는 실전 면접 연습</p>
         <h1>오늘은 어떤 면접을 연습할까요?</h1>
         <p className="hero-sub">
-          지원 직무와 자기소개서를 넣으면 질문 {QUESTION_COUNT}개를 만들고, AI 면접관이 꼬리질문까지
-          이어서 물어요.
+          지원 직무와 자기소개서만 넣으면 실제 면접처럼 진행돼요.
         </p>
         <button className="btn primary lg" onClick={startNew}>
           면접 연습 시작하기
