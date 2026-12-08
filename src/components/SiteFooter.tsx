@@ -16,7 +16,7 @@ export default function SiteFooter() {
           문의 메일 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </p>
       )}
-      <p>© 2026 {SERVICE_NAME}. All rights reserved.</p>
+      <p>© 2026 {SERVICE_NAME} - 모의면접. All rights reserved.</p>
     </footer>
   );
 }
