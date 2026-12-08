@@ -284,7 +284,6 @@ function SetupForm() {
               내용이 너무 짧아요. {MIN_RESUME_CHARS}자 이상인 파일을 올려 주세요.
             </p>
           )}
-          <p className="hint">자기소개서는 질문을 만드는 데만 쓰고 서버에 저장하지 않아요.</p>
         </div>
       </div>
 
