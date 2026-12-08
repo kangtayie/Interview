@@ -52,10 +52,10 @@ export async function ticketGate(request: Request, { consume }: { consume: boole
   return null;
 }
 
-/** 입금 계좌. 서버 환경변수에만 둔다 (README '코인 설정') */
+/** 입금 계좌. 서버 환경변수에만 둔다 (README '코인 설정'). 은행과 계좌번호가 있어야 하고 예금주는 없어도 된다 */
 export function bankAccount() {
   const bankName = process.env.COIN_BANK_NAME?.trim();
   const accountNumber = process.env.COIN_BANK_ACCOUNT?.trim();
-  const holder = process.env.COIN_BANK_HOLDER?.trim();
-  return bankName && accountNumber && holder ? { bankName, accountNumber, holder } : null;
+  const holder = process.env.COIN_BANK_HOLDER?.trim() || null;
+  return bankName && accountNumber ? { bankName, accountNumber, holder } : null;
 }

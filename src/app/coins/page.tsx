@@ -36,6 +36,7 @@ export default function CoinsPage() {
   const [count, setCount] = useState(1);
   const [depositor, setDepositor] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [empty] = useState(
     () => typeof window !== 'undefined' && new URL(window.location.href).searchParams.has('empty'),
@@ -79,6 +80,16 @@ export default function CoinsPage() {
       setMessage({ kind: 'error', text: err instanceof ApiRequestError ? err.message : '요청하지 못했어요. 다시 시도해 주세요.' });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const copyAccount = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setMessage({ kind: 'error', text: `복사하지 못했어요. 직접 적어 주세요: ${text}` });
     }
   };
 
@@ -146,16 +157,20 @@ export default function CoinsPage() {
           <span>2. 아래 계좌로 입금</span>
           {coins.bank ? (
             <div className="coin-bank">
-              <span>{coins.bank.bankName}</span>
-              <b className="coin-account">{coins.bank.accountNumber}</b>
-              <span>예금주 {coins.bank.holder}</span>
+              {/* 누르면 '국민 9416…'처럼 은행과 계좌번호를 함께 복사한다 (은행 앱 붙여 넣기용) */}
               <button
                 type="button"
-                className="link-btn"
-                onClick={() => void navigator.clipboard?.writeText(coins.bank!.accountNumber.replace(/[^0-9]/g, ''))}
+                className="coin-account-btn"
+                title="눌러서 은행과 계좌번호 복사"
+                onClick={() => void copyAccount(`${coins.bank!.bankName} ${coins.bank!.accountNumber}`)}
               >
-                계좌번호 복사
+                <span>{coins.bank.bankName}</span>
+                <b className="coin-account">{coins.bank.accountNumber}</b>
+                <span className="coin-copy" aria-live="polite">
+                  {copied ? '복사했어요' : '눌러서 복사'}
+                </span>
               </button>
+              {coins.bank.holder && <span>예금주 {coins.bank.holder}</span>}
             </div>
           ) : (
             <p className="hint warn">입금 계좌가 아직 준비되지 않았어요. 문의 메일로 알려 주세요.</p>

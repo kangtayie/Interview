@@ -106,7 +106,7 @@ git push -u origin 7-feat/작업내용
 | `OPENAI_API_KEY` | (`live`일 때) | OpenAI API 키 |
 | `OPENAI_RESUME_MODEL`, `OPENAI_TEXT_MODEL`, `OPENAI_REALTIME_MODEL`, `OPENAI_REALTIME_VOICE` | (선택) | 모델·목소리를 바꿀 때만. 비우면 위 기술 스택의 기본값 |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_SPEECH_VOICE` | (선택) | 면접관 음성. 키가 있으면 `AI_MODE`와 상관없이 1순위로 씀 (무료 F0 등급, 매달 50만 자) |
-| `COIN_BANK_NAME`, `COIN_BANK_ACCOUNT`, `COIN_BANK_HOLDER` | (선택) | 코인 계좌이체 입금 계좌. 로그인한 사용자의 구매 화면에만 보임. 비우면 구매 요청을 받지 않음 |
+| `COIN_BANK_NAME`, `COIN_BANK_ACCOUNT`, `COIN_BANK_HOLDER` | (선택) | 코인 계좌이체 입금 계좌. 로그인한 사용자의 구매 화면에만 보이고, 계좌번호를 누르면 '은행 계좌번호'로 복사됨. 은행·계좌번호가 비면 구매 요청을 받지 않음(예금주는 선택) |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | (선택) | 넣으면 Google 로그인과 계정별 면접 기록 저장이 켜짐. 비우면 기록은 브라우저에만 (#39) |
 
 > ⚠️ API 키는 화면 코드나 `NEXT_PUBLIC_` 접두사 환경변수에 넣지 마세요. 브라우저에 그대로 노출됩니다.
@@ -145,6 +145,7 @@ git push -u origin 7-feat/작업내용
 - 가격: 정가 5,000원, 지금은 90% 할인해 1코인 500원. 실제 금액은 DB 함수 `coin_unit_price()`가 정하고, 정가는 `src/services/coins.ts`의 `COIN_LIST_PRICE`.
 - 시작: '면접 연습 시작하기'를 누르면 `POST /api/coins/start`가 코인 1개를 쓰고 면접권을 준다. 관리자는 차감하지 않는다.
   코인이 없으면 `/coins`(구매)로 간다. 질문을 만들기 전에 나갔다면 24시간 안에 다시 눌러도 다시 차감하지 않는다.
+  로그인하고 바로 정보 입력으로 와서 면접권이 없으면, '다음'을 누를 때 면접권을 받고(코인 1개) 코인이 없으면 `/coins`로 간다.
 - AI: 질문 만들기(`/api/questions`)는 면접권을 1번 쓴다(1장으로 3번까지, 24시간). 꼬리질문·면접관 음성은 질문을 만든 면접권이 있어야 한다.
 - 구매: `/coins`에서 코인 수(1~10개)를 고르고 계좌로 입금한 뒤 입금자 이름으로 요청한다.
 - 충전: 관리자가 `/admin/coins`에서 통장의 입금자·금액을 확인하고 '입금 확인 · 충전'을 누르면 그 계정에 코인이 들어간다.
