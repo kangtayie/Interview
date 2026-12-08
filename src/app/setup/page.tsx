@@ -2,7 +2,7 @@
 
 import { useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import JobPicker, { JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
+import JobPicker, { DETAIL_EXAMPLES, JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
 import { useInterview } from '@/context/InterviewContext';
 import { checkPdfBytes, formatBytes, PDF_MESSAGES } from '@/lib/pdfCheck';
 import { MAX_DOC_BYTES, MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS } from '@/schemas';
@@ -232,7 +232,7 @@ function SetupForm() {
               maxLength={isOther ? MAX_ROLE_CHARS : MAX_DETAIL_CHARS}
               autoFocus={isOther}
               onChange={(e) => setDetail(e.target.value)}
-              placeholder={isOther ? '지원하는 직무를 적어 주세요' : '예: 프론트엔드 개발자'}
+              placeholder={isOther ? '지원하는 직무를 적어 주세요' : `예: ${DETAIL_EXAMPLES[category] ?? '프론트엔드 개발자'}`}
             />
           </label>
         )}
