@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import JobPicker, { JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
 import { useInterview } from '@/context/InterviewContext';
 import { checkPdfBytes, formatBytes, PDF_MESSAGES } from '@/lib/pdfCheck';
 import { MAX_DOC_BYTES, MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS, QUESTION_COUNT } from '@/schemas';
@@ -29,6 +30,28 @@ async function readPdf(file: File): Promise<PickedPdf | string> {
   return { fileName: file.name, base64: dataUrl.slice(dataUrl.indexOf(',') + 1), size: file.size };
 }
 
+/** 분류명과 "분류 (세부)"의 괄호를 뺀 나머지가 MAX_ROLE_CHARS를 넘지 않게 */
+const MAX_DETAIL_CHARS = MAX_ROLE_CHARS - Math.max(...JOB_CATEGORIES.map((c) => c.length)) - 3;
+
+/** 저장된 지원 직무를 분류와 세부 직무로 나눈다. 목록에 없는 값은 직접 입력한 직무로 본다 */
+function splitRole(role: string): { category: string; detail: string } {
+  if (!role) return { category: '', detail: '' };
+  const m = role.match(/^(.+?) \((.*)\)$/);
+  const head = m ? m[1] : role;
+  if (head !== OTHER_CATEGORY && (JOB_CATEGORIES as readonly string[]).includes(head)) {
+    return { category: head, detail: m ? m[2] : '' };
+  }
+  return { category: OTHER_CATEGORY, detail: role };
+}
+
+/** 고른 분류와 세부 직무로 서버에 넘길 지원 직무를 만든다. 직접 입력이면 적은 글 그대로 */
+function joinRole(category: string, detail: string): string {
+  const d = detail.trim();
+  if (category === OTHER_CATEGORY) return d;
+  if (!category) return '';
+  return d ? `${category} (${d})` : category;
+}
+
 const UNSUPPORTED_FILE = 'PDF, Word(docx), 한글(hwp·hwpx), txt 파일만 올릴 수 있어요.';
 
 /** 입력 화면 (F1): 지원 직무와 자소서를 받아 질문 QUESTION_COUNT개를 만든다 */
@@ -42,7 +65,10 @@ function SetupForm() {
   const router = useRouter();
   const { session, startSession } = useInterview();
 
-  const [role, setRole] = useState(session?.role ?? '');
+  const initialRole = splitRole(session?.role ?? '');
+  const [category, setCategory] = useState(initialRole.category);
+  const [detail, setDetail] = useState(initialRole.detail);
+  const role = joinRole(category, detail);
   const [resumeText, setResumeText] = useState(session?.resumeText ?? '');
   // 텍스트 자소서(txt·md 파일, 예시, 이전에 넣은 글)의 표시 이름
   const [fileName, setFileName] = useState(session?.resumeText ? '이전 자기소개서' : '');
@@ -55,7 +81,9 @@ function SetupForm() {
 
   const resumeLength = resumeText.trim().length;
   const hasResume = pdf !== null || resumeLength >= MIN_RESUME_CHARS;
-  const canSubmit = role.trim().length > 0 && hasResume && !submitting && !readingFile;
+  const isOther = category === OTHER_CATEGORY;
+  const roleReady = category !== '' && (!isOther || detail.trim() !== '');
+  const canSubmit = roleReady && hasResume && !submitting && !readingFile;
   const pickedName = pdf ? pdf.fileName : resumeText ? fileName || '자기소개서' : '';
   const textTooShort = !pdf && resumeText !== '' && resumeLength < MIN_RESUME_CHARS;
 
@@ -181,15 +209,33 @@ function SetupForm() {
       </div>
 
       <div className="card">
-        <label className="field">
+        <div className="field">
           <span>지원 직무</span>
-          <input
-            value={role}
-            maxLength={MAX_ROLE_CHARS}
-            onChange={(e) => setRole(e.target.value)}
-            placeholder="예: 프론트엔드 개발자"
+          <JobPicker
+            value={category}
+            onChange={(c) => {
+              setCategory(c);
+              // 직접 입력에서 분류로 바꾸면 세부 직무 칸 길이 제한에 맞춘다
+              if (c !== OTHER_CATEGORY) setDetail((d) => d.slice(0, MAX_DETAIL_CHARS));
+            }}
+            disabled={submitting}
           />
-        </label>
+        </div>
+        {category && (
+          <label className="field">
+            <span>
+              {isOther ? '직무 직접 입력' : '세부 직무'} {!isOther && <span className="muted small">(선택)</span>}
+            </span>
+            <input
+              key={isOther ? 'other' : 'detail'}
+              value={detail}
+              maxLength={isOther ? MAX_ROLE_CHARS : MAX_DETAIL_CHARS}
+              autoFocus={isOther}
+              onChange={(e) => setDetail(e.target.value)}
+              placeholder={isOther ? '지원하는 직무를 적어 주세요' : '예: 프론트엔드 개발자'}
+            />
+          </label>
+        )}
       </div>
 
       <div className="card">
