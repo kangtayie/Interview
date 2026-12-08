@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -76,7 +77,7 @@ function Shell({ children }: { children: ReactNode }) {
               </button>
             )}
             <Link href="/" className="brand topbar-brand">
-              <img src="/logo.png" alt="aiin" className="brand-logo" />
+              <Image src="/logo.png" alt="aiin" width={383} height={185} className="brand-logo" />
             </Link>
           </div>
           {inFlow && <StepIndicator pathname={pathname} />}

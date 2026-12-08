@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -45,7 +46,7 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   return (
     <aside className="sidebar">
       <Link href="/" className="brand" onClick={onNavigate}>
-        <img src="/logo.png" alt="aiin" className="brand-logo" />
+        <Image src="/logo.png" alt="aiin" width={383} height={185} className="brand-logo" />
       </Link>
 
       <button className="btn primary block" onClick={startNew}>
