@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { GoogleMark } from '@/components/AccountBox';
 import { formatDate } from '@/components/ReviewView';
 import { loginHref, useAuth } from '@/context/AuthContext';
+import { useCoins } from '@/context/CoinContext';
 import { useHistory } from '@/context/HistoryContext';
 import {
   HEADLINE_GREETING_ID,
@@ -54,7 +55,8 @@ const DEFAULT_NEXT = '/setup';
  * - 로그인 후(또는 로그인 기능이 꺼진 서버): 시작 버튼과 최근 면접
  */
 export default function Home() {
-  const startNew = useStartNewInterview();
+  const { start: startNew, starting } = useStartNewInterview();
+  const { coins } = useCoins();
   const { status, error } = useAuth();
   const { items } = useHistory();
   const headline = useHeadline();
@@ -100,9 +102,23 @@ export default function Home() {
           </>
         )}
         {canStart && (
-          <button className="btn primary lg" onClick={startNew}>
-            면접 연습 시작하기
-          </button>
+          <>
+            <button className="btn primary lg" onClick={() => void startNew()} disabled={starting}>
+              {starting ? '시작하는 중…' : '면접 연습 시작하기'}
+            </button>
+            {coins?.enabled && (
+              <p className="home-coin">
+                {coins.isAdmin ? (
+                  '관리자 계정: 코인 없이 면접할 수 있어요.'
+                ) : (
+                  <>
+                    면접 1회에 코인 1개 · 내 코인 <b>{coins.balance}개</b> ·{' '}
+                    <Link href="/coins">코인 구매</Link>
+                  </>
+                )}
+              </p>
+            )}
+          </>
         )}
       </section>
 

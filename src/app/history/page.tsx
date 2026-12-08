@@ -1,17 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { formatDate } from '@/components/ReviewView';
 import { useAuth } from '@/context/AuthContext';
 import { useHistory } from '@/context/HistoryContext';
+import { useStartNewInterview } from '@/lib/useStartNewInterview';
 
 /**
  * 지난 면접 목록 (F6). 저장된 면접을 열거나 지운다. 로그인하면 계정에, 아니면 이 브라우저에 저장된 기록이다 (#39).
  * TODO(#20): 목록에 점수 요약 보여 주기
  */
 export default function HistoryPage() {
-  const router = useRouter();
+  const { start: startNew, starting } = useStartNewInterview();
   const { items, ready, remove } = useHistory();
   const { status } = useAuth();
 
@@ -56,8 +56,8 @@ export default function HistoryPage() {
       )}
 
       <div className="actions">
-        <button className="btn primary" onClick={() => router.push('/setup')}>
-          새 면접 시작하기
+        <button className="btn primary" onClick={() => void startNew()} disabled={starting}>
+          {starting ? '시작하는 중…' : '새 면접 시작하기'}
         </button>
       </div>
     </div>

@@ -42,6 +42,11 @@ export default function PrivacyPage() {
               <td>내가 그 기록을 지울 때까지</td>
             </tr>
             <tr>
+              <td>코인 구매 요청(입금자 이름, 금액, 요청·처리 시각)과 코인 사용 내역</td>
+              <td>입금 확인, 코인 충전, 환불</td>
+              <td>계정을 지울 때까지</td>
+            </tr>
+            <tr>
               <td>답변 영상</td>
               <td>다시 보기</td>
               <td>서버로 보내지 않고 내 브라우저에만 저장</td>

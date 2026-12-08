@@ -8,6 +8,7 @@ import Sidebar from '@/components/Sidebar';
 import SiteFooter from '@/components/SiteFooter';
 import StepIndicator, { STEPS } from '@/components/StepIndicator';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { CoinProvider } from '@/context/CoinContext';
 import { HistoryProvider } from '@/context/HistoryContext';
 import { InterviewProvider, useInterview } from '@/context/InterviewContext';
 import { MediaProvider } from '@/context/MediaContext';
@@ -16,13 +17,15 @@ import { MediaProvider } from '@/context/MediaContext';
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <InterviewProvider>
-        <HistoryProvider>
-          <MediaProvider>
-            <Shell>{children}</Shell>
-          </MediaProvider>
-        </HistoryProvider>
-      </InterviewProvider>
+      <CoinProvider>
+        <InterviewProvider>
+          <HistoryProvider>
+            <MediaProvider>
+              <Shell>{children}</Shell>
+            </MediaProvider>
+          </HistoryProvider>
+        </InterviewProvider>
+      </CoinProvider>
     </AuthProvider>
   );
 }

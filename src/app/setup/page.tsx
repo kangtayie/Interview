@@ -195,6 +195,7 @@ function SetupForm() {
       startSession(newSession, notice);
       router.push('/check');
     } catch (err) {
+      // 면접권이 없으면(시작 버튼을 거치지 않음) 서버가 no_ticket으로 막고, 그 안내를 그대로 보여 준다
       setError(
         err instanceof ApiRequestError ? err.message : '질문을 만들지 못했어요. 다시 시도해 주세요.',
       );

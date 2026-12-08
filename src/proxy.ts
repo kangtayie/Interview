@@ -11,7 +11,7 @@ import { supabaseConfig, supabaseForRequest } from '@/server/supabase';
  */
 
 /** 로그인해야 여는 화면. 시작 화면(/)과 개인정보처리방침·이용약관은 누구나 연다 */
-const PROTECTED_PATHS = ['/setup', '/check', '/interview', '/review', '/history'];
+const PROTECTED_PATHS = ['/setup', '/check', '/interview', '/review', '/history', '/coins', '/admin'];
 
 const isProtected = (path: string) =>
   PROTECTED_PATHS.some((p) => path === p || path.startsWith(`${p}/`));

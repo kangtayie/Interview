@@ -192,7 +192,17 @@ export const ApiMetaSchema = z.object({
 
 export const ApiErrorSchema = z.object({
   error: z.object({
-    code: z.enum(['invalid_request', 'unauthorized', 'pdf_too_large', 'not_pdf', 'upstream_error', 'internal']),
+    code: z.enum([
+      'invalid_request',
+      'unauthorized',
+      'forbidden',
+      'no_coins',
+      'no_ticket',
+      'pdf_too_large',
+      'not_pdf',
+      'upstream_error',
+      'internal',
+    ]),
     /** 사용자에게 보여 줄 한국어 문장 */
     message: z.string(),
   }),
@@ -286,4 +296,81 @@ export const MeResponseSchema = z.object({
 /** GET /api/sessions : 로그인한 사용자의 면접 기록, 최근 것부터 */
 export const SessionsResponseSchema = z.object({
   sessions: z.array(InterviewSessionSchema),
+});
+
+// ─── 코인 (면접 1회 = 1코인, 계좌이체로 구매) ───────────
+
+/** 한 번에 살 수 있는 코인 수 (DB request_coin_purchase와 같은 값) */
+export const MAX_COINS_PER_PURCHASE = 10;
+/** 입금자 이름 최대 글자 수 */
+export const MAX_DEPOSITOR_CHARS = 30;
+
+export const CoinRequestStatusSchema = z.enum(['pending', 'approved', 'rejected', 'canceled']);
+
+export const CoinPurchaseRequestSchema = z.object({
+  id: z.string().min(1),
+  coins: z.number().int(),
+  amount: z.number().int(),
+  depositorName: z.string(),
+  status: CoinRequestStatusSchema,
+  adminMemo: z.string().nullable(),
+  createdAt: z.string(),
+  decidedAt: z.string().nullable(),
+});
+
+/** GET /api/coins : 내 코인과 구매 요청. 로그인 기능이 꺼진 서버면 enabled: false */
+export const CoinStatusResponseSchema = z.object({
+  enabled: z.boolean(),
+  balance: z.number().int(),
+  isAdmin: z.boolean(),
+  /** 지금 1코인 가격(원) */
+  unitPrice: z.number().int(),
+  /** 내가 넣고 아직 처리되지 않은 구매 요청 수 */
+  pendingRequests: z.number().int(),
+  /** 관리자에게만: 처리를 기다리는 모든 구매 요청 수 */
+  adminPending: z.number().int(),
+  requests: z.array(CoinPurchaseRequestSchema),
+  /** 입금 계좌. 서버에 설정하지 않았으면 null */
+  bank: z
+    .object({ bankName: z.string(), accountNumber: z.string(), holder: z.string() })
+    .nullable(),
+});
+
+/** POST /api/coins/start : 면접권 받기 (코인 1개 차감, 관리자는 차감 없음) */
+export const StartInterviewResponseSchema = z.object({
+  /** 이번에 코인을 썼는지 */
+  charged: z.boolean(),
+  /** 질문을 만들기 전에 나갔던 면접권을 다시 썼는지 */
+  reused: z.boolean(),
+  balance: z.number().int(),
+  isAdmin: z.boolean(),
+});
+
+/** POST /api/coins/requests : 계좌이체 구매 요청 */
+export const CoinPurchaseBodySchema = z.object({
+  coins: z.number().int().min(1).max(MAX_COINS_PER_PURCHASE),
+  depositorName: z.string().trim().min(1).max(MAX_DEPOSITOR_CHARS),
+});
+
+/** GET /api/admin/coins : 관리자용 구매 요청 목록 */
+export const AdminCoinRequestSchema = CoinPurchaseRequestSchema.extend({
+  userEmail: z.string(),
+  /** 요청한 계정의 지금 코인 수 */
+  balance: z.number().int(),
+});
+export const AdminCoinListResponseSchema = z.object({
+  requests: z.array(AdminCoinRequestSchema),
+});
+
+/** POST /api/admin/coins/[id] : 승인 또는 거절 */
+export const AdminDecisionBodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('approve') }),
+  z.object({ action: z.literal('reject'), memo: z.string().trim().max(200).optional() }),
+]);
+
+/** POST /api/admin/coins/adjust : 이메일로 계정을 찾아 코인을 직접 넣거나 뺀다 */
+export const AdminAdjustBodySchema = z.object({
+  email: z.string().trim().email().max(320),
+  delta: z.number().int().min(-100).max(100).refine((n) => n !== 0),
+  memo: z.string().trim().max(200).optional(),
 });
