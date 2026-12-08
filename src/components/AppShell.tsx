@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import StepIndicator, { STEPS } from '@/components/StepIndicator';
+import { AuthProvider } from '@/context/AuthContext';
 import { HistoryProvider } from '@/context/HistoryContext';
 import { InterviewProvider, useInterview } from '@/context/InterviewContext';
 import { MediaProvider } from '@/context/MediaContext';
@@ -12,13 +13,15 @@ import { MediaProvider } from '@/context/MediaContext';
 /** 모든 화면에 공통인 왼쪽 사이드바, 상단 바, 본문 영역 */
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
-    <InterviewProvider>
-      <HistoryProvider>
-        <MediaProvider>
-          <Shell>{children}</Shell>
-        </MediaProvider>
-      </HistoryProvider>
-    </InterviewProvider>
+    <AuthProvider>
+      <InterviewProvider>
+        <HistoryProvider>
+          <MediaProvider>
+            <Shell>{children}</Shell>
+          </MediaProvider>
+        </HistoryProvider>
+      </InterviewProvider>
+    </AuthProvider>
   );
 }
 

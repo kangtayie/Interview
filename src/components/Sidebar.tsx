@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import AccountBox from '@/components/AccountBox';
 import { useHistory } from '@/context/HistoryContext';
 import { useInterview } from '@/context/InterviewContext';
 import { useStartNewInterview } from '@/lib/useStartNewInterview';
@@ -11,7 +12,7 @@ const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 
 /**
- * 왼쪽 사이드바: 새 면접 시작, 진행 중인 면접, 지난 면접 목록.
+ * 왼쪽 사이드바: 새 면접 시작, 진행 중인 면접, 지난 면접 목록, 계정(로그인).
  * @param onNavigate 항목을 누르면 부른다 (모바일에서 사이드바를 닫는 데 쓴다)
  */
 export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
@@ -103,6 +104,8 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           지난 면접 전체 보기
         </Link>
       )}
+
+      <AccountBox />
     </aside>
   );
 }

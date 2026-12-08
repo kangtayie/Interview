@@ -61,6 +61,24 @@ git push -u origin 7-feat/작업내용
 | 이름 | 값 | 설명 |
 | --- | --- | --- |
 | `AI_MODE` | `mock` (기본) / `live` | `mock`이면 Claude 없이 가짜 데이터로 동작. `live` 실제 연결은 M2에서 |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | (선택) | 넣으면 Google 로그인과 계정별 면접 기록 저장이 켜진다. 비우면 기록은 브라우저에만 (#39) |
+
+### 로그인 설정 (#39, 선택)
+
+키가 없어도 앱은 그대로 동작합니다. 로그인을 켜려면 한 번만 아래를 합니다.
+
+1. [Supabase](https://supabase.com)에서 새 프로젝트를 만든다 (Free 등급, 지역은 Seoul).
+2. SQL Editor에 `supabase/migrations/20261208000000_interview_sessions.sql`을 붙여 넣고 Run → `interview_sessions` 테이블과 본인 기록만 보이게 하는 권한(RLS)이 생긴다.
+3. Google Cloud Console → API 및 서비스 → 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션)를 만든다.
+   승인된 리디렉션 URI에 `https://<프로젝트 id>.supabase.co/auth/v1/callback`을 넣는다.
+4. Supabase → Authentication → Sign In / Providers → Google을 켜고 3의 클라이언트 ID·보안 비밀번호를 넣는다.
+5. Supabase → Authentication → URL Configuration
+   - Site URL: `http://localhost:3000` (배포 뒤에는 배포 주소)
+   - Redirect URLs: `http://localhost:3000/auth/callback` (배포 주소도 `https://<배포 주소>/auth/callback`으로 추가)
+6. Project Settings → API Keys에서 URL과 publishable 키를 `.env.local`의 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`에 넣고 `npm run dev`를 다시 켠다.
+
+로그인하면 면접 기록(질문·받아쓴 글·피드백)은 계정에 저장되고, 답변 영상은 지금처럼 그 브라우저에만 남습니다.
+로그인 전에 브라우저에 저장해 둔 기록은 처음 로그인할 때 계정으로 옮겨집니다.
 
 ## 화면 흐름
 
@@ -71,7 +89,7 @@ git push -u origin 7-feat/작업내용
 | `/check` | 장비 점검 | 뼈대만 (카메라 #3, 마이크 미터 #18) |
 | `/interview` | 질문 3개 × (본 질문 → 답변 → 꼬리질문 → 답변) | 꼬리질문은 화면 임시 목업(#8), 음성 대신 텍스트 입력(#11·#15) |
 | `/review` | 질문별 답변 다시 보기 | 답변 글과 영상(재생·내 컴퓨터에 저장), 지표 #16·피드백 #13 자리만 |
-| `/history` | 지난 면접 목록 | 뼈대만 (#10·#20) |
+| `/history` | 지난 면접 목록 | 로그인하면 계정, 아니면 브라우저에 저장된 기록 (#39) |
 
 ## 구조
 
@@ -81,10 +99,16 @@ src/
     layout.tsx               ← 공통 레이아웃 (상단 바, 진행 단계)
     setup/ check/ interview/ review/ history/
   app/api/questions/         ← 서버 API (질문 생성)
+  app/api/me, api/sessions/  ← 로그인 상태, 내 면접 기록 읽기·저장·삭제 (#39)
+  app/auth/                  ← Google 로그인·콜백·로그아웃 (#39)
+  proxy.ts                   ← 요청마다 로그인 토큰 갱신 (#39)
   server/                    ← 서버 전용 코드 (테스트 모드 스위치, 가짜 데이터)
   services/api.ts            ← 화면이 서버를 부르는 창구
   schemas.ts                 ← 화면·서버 데이터 약속 (zod)
   context/InterviewContext   ← 페이지 간 공유 상태 (sessionStorage 저장)
+  context/AuthContext        ← 로그인 상태 (#39)
+  context/HistoryContext     ← 지난 면접 목록. 로그인하면 계정, 아니면 브라우저(IndexedDB)
+supabase/migrations/         ← DB 테이블과 권한(RLS) SQL
   components/Interviewer.tsx ← 가상 면접관 (추후 TTS/아바타 연결 지점)
   types.ts                   ← 화면·서비스 공통 타입
 ```
