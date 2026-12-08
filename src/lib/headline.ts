@@ -17,10 +17,9 @@ export const GREETINGS = [
 /** 인사 뒤에 붙는 문구. 들어올 때마다 하나를 무작위로 고른다. */
 export const PHRASES = [
   '오늘은 어떤 면접을 연습할까요?',
-  '어떤 직무 면접을 준비하고 있나요?',
   '실전처럼 한번 연습해 볼까요?',
-  '면접 전에 가볍게 몸 풀어 볼까요?',
-  '오늘은 어떤 자소서로 연습해 볼까요?',
+  '어떤 직무 면접을 준비하고 있나요?',
+  '이번엔 어떤 경험을 이야기해 볼까요?',
 ];
 
 export type Headline = { greeting: string; phrase: string };
