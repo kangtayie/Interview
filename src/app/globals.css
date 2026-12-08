@@ -302,6 +302,26 @@ input[type='range'] { accent-color: var(--primary); }
 .loader.small { width: 28px; height: 28px; border-width: 3px; margin: 0 auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* 질문 만드는 동안 화면 전체를 덮는 로딩 */
+.gen-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: var(--surface);
+  animation: gen-fade 0.2s ease-out;
+}
+.gen-brand { font-size: 28px; gap: 12px; }
+.gen-brand .brand-mark { width: 52px; height: 52px; border-radius: 14px; font-size: 20px; animation: gen-pulse 1.4s ease-in-out infinite; }
+.gen-text { margin: 0; color: var(--muted); font-size: 16px; }
+.gen-dots span { animation: gen-dot 1.2s infinite; opacity: 0; }
+.gen-dots span:nth-child(2) { animation-delay: 0.2s; }
+.gen-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes gen-fade { from { opacity: 0; } }
+@keyframes gen-pulse { 50% { transform: scale(1.08); } }
+@keyframes gen-dot { 0%, 20% { opacity: 0; } 40%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .gen-brand .brand-mark, .gen-dots span { animation: none; opacity: 1; }
+}
+
 /* ---------- interview ---------- */
 .interview-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; }
 .progress-bar { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }

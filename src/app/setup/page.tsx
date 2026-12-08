@@ -295,9 +295,25 @@ function SetupForm() {
           ← 이전
         </button>
         <button type="submit" className="btn primary" disabled={!canSubmit}>
-          {submitting ? (pdf ? '자기소개서 읽고 질문 만드는 중…' : '질문 만드는 중…') : '다음 →'}
+          다음 →
         </button>
       </div>
+
+      {submitting && (
+        <div className="gen-overlay" role="status" aria-live="polite">
+          <div className="brand gen-brand">
+            <span className="brand-mark">AI</span> 모의면접
+          </div>
+          <p className="gen-text">
+            {pdf ? '자기소개서 읽고 질문 만드는 중' : '질문 만드는 중'}
+            <span className="gen-dots" aria-hidden="true">
+              <span>.</span>
+              <span>.</span>
+              <span>.</span>
+            </span>
+          </p>
+        </div>
+      )}
     </form>
   );
 }
