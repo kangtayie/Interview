@@ -302,7 +302,7 @@ function SetupForm() {
       {submitting && (
         <div className="gen-overlay" role="status" aria-live="polite">
           <div className="brand gen-brand">
-            <span className="brand-mark">AI</span> 모의면접
+            <img src="/logo.png" alt="aiin" className="brand-logo" />
           </div>
           <p className="gen-text">
             {pdf ? '자기소개서 읽고 질문 만드는 중' : '질문 만드는 중'}

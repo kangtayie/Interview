@@ -45,7 +45,7 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   return (
     <aside className="sidebar">
       <Link href="/" className="brand" onClick={onNavigate}>
-        <span className="brand-mark">AI</span> 모의면접
+        <img src="/logo.png" alt="aiin" className="brand-logo" />
       </Link>
 
       <button className="btn primary block" onClick={startNew}>

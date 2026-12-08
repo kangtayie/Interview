@@ -76,7 +76,7 @@ function Shell({ children }: { children: ReactNode }) {
               </button>
             )}
             <Link href="/" className="brand topbar-brand">
-              <span className="brand-mark">AI</span> 모의면접
+              <img src="/logo.png" alt="aiin" className="brand-logo" />
             </Link>
           </div>
           {inFlow && <StepIndicator pathname={pathname} />}

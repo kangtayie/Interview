@@ -57,16 +57,7 @@ input, textarea { font: inherit; color: inherit; }
   color: var(--text);
   text-decoration: none;
 }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--primary);
-  color: #fff;
-  font-size: 13px;
-}
+.brand-logo { display: block; height: 26px; width: auto; }
 .main { padding: 40px 24px 80px; }
 .page { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 .page.narrow { max-width: 720px; }
@@ -310,7 +301,7 @@ input[type='range'] { accent-color: var(--primary); }
   animation: gen-fade 0.2s ease-out;
 }
 .gen-brand { font-size: 28px; gap: 12px; }
-.gen-brand .brand-mark { width: 52px; height: 52px; border-radius: 14px; font-size: 20px; animation: gen-pulse 1.4s ease-in-out infinite; }
+.gen-brand .brand-logo { height: 52px; animation: gen-pulse 1.4s ease-in-out infinite; }
 .gen-text { margin: 0; color: var(--muted); font-size: 16px; }
 .gen-dots span { animation: gen-dot 1.2s infinite; opacity: 0; }
 .gen-dots span:nth-child(2) { animation-delay: 0.2s; }
@@ -319,7 +310,7 @@ input[type='range'] { accent-color: var(--primary); }
 @keyframes gen-pulse { 50% { transform: scale(1.08); } }
 @keyframes gen-dot { 0%, 20% { opacity: 0; } 40%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .gen-brand .brand-mark, .gen-dots span { animation: none; opacity: 1; }
+  .gen-brand .brand-logo, .gen-dots span { animation: none; opacity: 1; }
 }
 
 /* ---------- interview ---------- */
