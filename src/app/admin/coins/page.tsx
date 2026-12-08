@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import LoginNeeded from '@/components/LoginNeeded';
+import { useAuth } from '@/context/AuthContext';
 import { useCoins } from '@/context/CoinContext';
 import { ApiRequestError } from '@/services/api';
 import {
@@ -44,6 +46,7 @@ const STATUS_LABEL: Record<AdminCoinRequest['status'], string> = {
  */
 export default function AdminCoinsPage() {
   const { coins, refresh: refreshMine } = useCoins();
+  const { status } = useAuth();
   const [tab, setTab] = useState<'pending' | 'done'>('pending');
   const [rows, setRows] = useState<AdminCoinRequest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +84,7 @@ export default function AdminCoinsPage() {
     return () => window.clearInterval(timer);
   }, [load]);
 
+  if (status === 'guest') return <LoginNeeded next="/admin/coins" />;
   if (!coins) return <div className="page wide"><p className="muted">확인하는 중…</p></div>;
   if (!coins.isAdmin) {
     return (

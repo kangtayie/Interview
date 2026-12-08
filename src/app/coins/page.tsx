@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import LoginNeeded from '@/components/LoginNeeded';
+import { useAuth } from '@/context/AuthContext';
 import { useCoins } from '@/context/CoinContext';
 import { MAX_COINS_PER_PURCHASE, MAX_DEPOSITOR_CHARS } from '@/schemas';
 import { ApiRequestError } from '@/services/api';
@@ -30,6 +32,7 @@ const dateTime = (iso: string) =>
  */
 export default function CoinsPage() {
   const { coins, refresh } = useCoins();
+  const { status } = useAuth();
   const [count, setCount] = useState(1);
   const [depositor, setDepositor] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -38,6 +41,7 @@ export default function CoinsPage() {
     () => typeof window !== 'undefined' && new URL(window.location.href).searchParams.has('empty'),
   );
 
+  if (status === 'guest') return <LoginNeeded next="/coins" />;
   if (!coins) {
     return (
       <div className="page narrow">
