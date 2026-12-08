@@ -1,4 +1,4 @@
-# AI 모의면접 MVP
+# aiin MVP
 
 Next.js(App Router) + TypeScript. 화면은 `src/app/`, AI/음성 기능은 `src/services/api.ts`에서 목업으로 동작한다. 개요는 [README.md](README.md), 만들 기능과 구조는 [PRD.md](PRD.md)가 기준이다. 검사: `npm run lint`, `npm run build`.
 
