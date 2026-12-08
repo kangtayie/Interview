@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import LoginNeeded from '@/components/LoginNeeded';
 import { useAuth } from '@/context/AuthContext';
@@ -125,9 +126,14 @@ export default function AdminCoinsPage() {
             있어요.
           </p>
         </div>
-        <button className="btn sm" onClick={load}>
-          새로고침
-        </button>
+        <div className="admin-head-actions">
+          <Link href="/admin/stats" className="btn sm">
+            방문 통계
+          </Link>
+          <button className="btn sm" onClick={load}>
+            새로고침
+          </button>
+        </div>
       </div>
 
       <div className="admin-tabs" role="tablist">
