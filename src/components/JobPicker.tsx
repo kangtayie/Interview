@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** 고를 수 있는 직무 분류 */
 export const JOB_CATEGORIES = [
@@ -43,6 +43,7 @@ type Props = {
 export default function JobPicker({ value, onChange, disabled }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -95,11 +96,25 @@ export default function JobPicker({ value, onChange, disabled }: Props) {
             </div>
             <div className="job-modal-search">
               <input
+                ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="직무 검색"
                 autoFocus
               />
+              {query && (
+                <button
+                  type="button"
+                  className="job-search-clear"
+                  onClick={() => {
+                    setQuery('');
+                    searchRef.current?.focus();
+                  }}
+                  aria-label="검색어 지우기"
+                >
+                  ✕
+                </button>
+              )}
             </div>
             <div className="job-grid">
               {list.map((c) => (
