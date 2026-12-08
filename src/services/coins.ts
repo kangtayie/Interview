@@ -10,7 +10,7 @@ import {
 } from '@/schemas';
 import type { AdminCoinRequest, CoinStatusResponse, StartInterviewResponse } from '@/types';
 
-/** 정가 5,000원, 지금은 90% 할인해 500원 (실제 금액은 서버가 정하고 unitPrice로 알려 준다) */
+/** 정가 5,000원, 지금은 80% 할인해 990원 (실제 금액은 DB 함수 coin_unit_price()가 정하고 unitPrice로 알려 준다. 할인율은 화면이 계산) */
 export const COIN_LIST_PRICE = 5000;
 /** 관리자가 입금을 확인하고 충전하는 데 걸리는 시간 안내 */
 export const CHARGE_WINDOW_TEXT = '1~12시간';

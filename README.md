@@ -142,7 +142,8 @@ git push -u origin 7-feat/작업내용
 2. `.env.local`과 Vercel 환경변수에 입금 계좌 `COIN_BANK_NAME`, `COIN_BANK_ACCOUNT`, `COIN_BANK_HOLDER`를 넣는다.
 
 흐름
-- 가격: 정가 5,000원, 지금은 90% 할인해 1코인 500원. 실제 금액은 DB 함수 `coin_unit_price()`가 정하고, 정가는 `src/services/coins.ts`의 `COIN_LIST_PRICE`.
+- 가격: 정가 5,000원, 지금은 80% 할인해 1코인 990원. 실제 금액은 DB 함수 `coin_unit_price()`(최신 값은 `supabase/migrations/20261208170000_coin_price_990.sql`)가 정하고,
+  정가는 `src/services/coins.ts`의 `COIN_LIST_PRICE`. 할인율은 화면이 둘을 비교해 계산한다(반올림).
 - 시작: '면접 연습 시작하기'를 누르면 `POST /api/coins/start`가 코인 1개를 쓰고 면접권을 준다. 관리자는 차감하지 않는다.
   코인이 없으면 `/coins`(구매)로 간다. 질문을 만들기 전에 나갔다면 24시간 안에 다시 눌러도 다시 차감하지 않는다.
   로그인하고 바로 정보 입력으로 와서 면접권이 없으면, '다음'을 누를 때 면접권을 받고(코인 1개) 코인이 없으면 `/coins`로 간다.
