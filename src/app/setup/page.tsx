@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import JobPicker, { DETAIL_EXAMPLES, JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
@@ -302,7 +303,7 @@ function SetupForm() {
       {submitting && (
         <div className="gen-overlay" role="status" aria-live="polite">
           <div className="brand gen-brand">
-            <span className="brand-mark">AI</span> 모의면접
+            <Image src="/logo.png" alt="aiin" width={383} height={185} className="brand-logo" />
           </div>
           <p className="gen-text">
             {pdf ? '자기소개서 읽고 질문 만드는 중' : '질문 만드는 중'}

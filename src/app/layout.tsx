@@ -5,7 +5,7 @@ import { HEADLINE_SCRIPT } from '@/lib/headline';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'AI 모의면접',
+  title: 'aiin 모의면접',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
