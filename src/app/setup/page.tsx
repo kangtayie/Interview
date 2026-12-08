@@ -2,10 +2,10 @@
 
 import { useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import JobPicker, { JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
+import JobPicker, { DETAIL_EXAMPLES, JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
 import { useInterview } from '@/context/InterviewContext';
 import { checkPdfBytes, formatBytes, PDF_MESSAGES } from '@/lib/pdfCheck';
-import { MAX_DOC_BYTES, MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS, QUESTION_COUNT } from '@/schemas';
+import { MAX_DOC_BYTES, MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS } from '@/schemas';
 import { ApiRequestError, generateQuestions } from '@/services/api';
 import type { InterviewSession, ResumeInput } from '@/types';
 
@@ -205,7 +205,7 @@ function SetupForm() {
     <form className="page narrow" onSubmit={handleSubmit}>
       <div className="page-head">
         <h2>면접 정보 입력</h2>
-        <p>지원 직무와 자기소개서를 바탕으로 면접 질문 {QUESTION_COUNT}개를 만들어 드려요.</p>
+        <p>지원 직무와 자기소개서를 바탕으로 면접 질문을 만들어 드려요.</p>
       </div>
 
       <div className="card">
@@ -232,7 +232,7 @@ function SetupForm() {
               maxLength={isOther ? MAX_ROLE_CHARS : MAX_DETAIL_CHARS}
               autoFocus={isOther}
               onChange={(e) => setDetail(e.target.value)}
-              placeholder={isOther ? '지원하는 직무를 적어 주세요' : '예: 프론트엔드 개발자'}
+              placeholder={isOther ? '지원하는 직무를 적어 주세요' : `예: ${DETAIL_EXAMPLES[category] ?? '프론트엔드 개발자'}`}
             />
           </label>
         )}
@@ -270,7 +270,8 @@ function SetupForm() {
                 {readingFile ? '확인하는 중…' : '파일 올리기'}
               </label>
               <span className="muted small">
-                PDF·Word·한글·txt, 최대 {MAX_DOC_BYTES / (1024 * 1024)}MB (PDF는 {MAX_PDF_BYTES / (1024 * 1024)}MB)
+                {/* PDF는 3MB까지지만, 넘으면 올릴 때 오류 문구로 알린다 */}
+                PDF · HWP · HWPX · DOCX · TXT · 최대 {MAX_DOC_BYTES / (1024 * 1024)}MB
               </span>
             </div>
           )}
@@ -284,7 +285,6 @@ function SetupForm() {
               내용이 너무 짧아요. {MIN_RESUME_CHARS}자 이상인 파일을 올려 주세요.
             </p>
           )}
-          <p className="hint">자기소개서는 질문을 만드는 데만 쓰고 서버에 저장하지 않아요.</p>
         </div>
       </div>
 
