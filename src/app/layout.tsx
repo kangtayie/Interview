@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import AppShell from '@/components/AppShell';
+import { HEADLINE_SCRIPT } from '@/lib/headline';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -19,6 +20,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <AppShell>{children}</AppShell>
+        {/* 시작 화면 제목을 React보다 먼저 채운다 (src/lib/headline.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: HEADLINE_SCRIPT }} />
       </body>
     </html>
   );
