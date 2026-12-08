@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
+import SiteFooter from '@/components/SiteFooter';
 import StepIndicator, { STEPS } from '@/components/StepIndicator';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { HistoryProvider } from '@/context/HistoryContext';
@@ -84,6 +85,9 @@ function Shell({ children }: { children: ReactNode }) {
         {inFlow && pathname !== '/setup' && notice && <p className="banner">{notice}</p>}
 
         <main className="main">{children}</main>
+
+        {/* 면접 중에는 집중할 수 있게 푸터도 숨긴다 */}
+        {pathname !== '/interview' && <SiteFooter />}
       </div>
     </div>
   );

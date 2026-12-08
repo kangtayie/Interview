@@ -8,5 +8,5 @@ export const SERVICE_NAME = 'AI 모의면접 (aiin)';
 /** 시행일. 내용을 바꾸면 날짜도 바꾼다 */
 export const EFFECTIVE_DATE = '2026년 12월 8일';
 
-// TODO(#39): 배포 전에 운영자 문의 이메일을 넣는다. 비어 있으면 화면에 '준비 중'으로 나온다
-export const CONTACT_EMAIL = '';
+/** 운영자 문의 메일. 약관 화면과 푸터에 나온다 */
+export const CONTACT_EMAIL = 'songchaewoo0@gmail.com';
