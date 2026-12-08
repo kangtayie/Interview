@@ -13,7 +13,7 @@ function greetingFor(hour: number) {
   if (hour >= 5 && hour < 11) return '좋은 아침이에요!';
   if (hour >= 11 && hour < 17) return '좋은 오후예요!';
   if (hour >= 17 && hour < 22) return '좋은 저녁이에요!';
-  return '늦은 시간까지 준비하느라 고생 많아요!';
+  return '늦은 시간까지 고생 많아요!';
 }
 
 const noopSubscribe = () => () => {};
@@ -37,7 +37,9 @@ export default function Home() {
     <div className="home">
       <section className="hero">
         <p className="eyebrow">내 자소서로 하는 실전 면접 연습</p>
-        <h1>{greeting ?? '오늘은 어떤 면접을 연습할까요?'}</h1>
+        <h1>
+          {greeting && `${greeting} `}오늘은 어떤 면접을 연습할까요?
+        </h1>
         <p className="hero-sub">
           지원 직무와 자기소개서만 넣으면 실제 면접처럼 진행돼요.
         </p>
