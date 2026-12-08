@@ -662,7 +662,7 @@ input[type='range'] { accent-color: var(--primary); }
 .admin-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
 .admin-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; cursor: pointer; }
 .admin-tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
-.admin-coins .wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.admin-coins .wrap, .admin-stats .wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .admin-table th, .admin-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; white-space: nowrap; }
 .admin-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -676,3 +676,35 @@ input[type='range'] { accent-color: var(--primary); }
 .admin-adjust-row { display: flex; gap: 12px; flex-wrap: wrap; }
 .admin-adjust-row .field { min-width: 160px; }
 .admin-adjust-row .field.grow { flex: 1; }
+
+/* ─── 관리자 방문·이탈 통계 (#55) ─── */
+.admin-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-head-actions .btn { white-space: nowrap; }
+.admin-stats { gap: 22px; }
+.admin-tabs.small button { padding: 6px 10px; font-size: 13px; }
+.stat-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.stat-kpi { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.stat-kpi span { font-size: 13px; color: var(--muted); font-weight: 600; }
+.stat-kpi b { font-size: 26px; line-height: 1.2; }
+.stat-kpi small { font-size: 12px; color: var(--muted); }
+.stat-section { display: flex; flex-direction: column; gap: 12px; }
+.stat-section h3 { margin: 0; font-size: 17px; }
+.stat-section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.stat-funnel, .stat-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.stat-funnel li { display: grid; grid-template-columns: 120px 1fr 56px 150px; align-items: center; gap: 12px; font-size: 14px; }
+.stat-rows li { display: grid; grid-template-columns: 1fr 48px 1.2fr; align-items: center; gap: 12px; font-size: 14px; }
+.stat-label { color: var(--text); font-weight: 600; }
+.stat-num { text-align: right; font-variant-numeric: tabular-nums; }
+.stat-note { font-size: 13px; color: var(--muted); }
+.stat-drop { color: var(--red); font-weight: 700; }
+.stat-bar { display: block; height: 10px; border-radius: 999px; background: var(--primary-soft); overflow: hidden; }
+.stat-bar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.stat-cell-bar { display: inline-grid; grid-template-columns: 120px auto; align-items: center; gap: 10px; }
+.stat-source { white-space: normal !important; min-width: 140px; }
+@media (max-width: 640px) {
+  .stat-funnel li { grid-template-columns: 1fr 48px; }
+  .stat-funnel .stat-bar { grid-column: 1 / -1; order: 3; }
+  .stat-funnel .stat-note { grid-column: 1 / -1; order: 4; }
+  .stat-cell-bar { grid-template-columns: 64px auto; }
+}

@@ -8,6 +8,10 @@ import type { z } from 'zod';
 import type {
   AdminCoinListResponseSchema,
   AdminCoinRequestSchema,
+  AdminStatsResponseSchema,
+  ANALYTICS_EVENTS,
+  ANALYTICS_RANGES,
+  AnalyticsEventBodySchema,
   AnswerSchema,
   CoinPurchaseRequestSchema,
   CoinStatusResponseSchema,
@@ -73,3 +77,8 @@ export type CoinStatusResponse = z.infer<typeof CoinStatusResponseSchema>;
 export type StartInterviewResponse = z.infer<typeof StartInterviewResponseSchema>;
 export type AdminCoinRequest = z.infer<typeof AdminCoinRequestSchema>;
 export type AdminCoinListResponse = z.infer<typeof AdminCoinListResponseSchema>;
+
+export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
+export type AnalyticsEventBody = z.infer<typeof AnalyticsEventBodySchema>;
+export type AdminStatsRange = (typeof ANALYTICS_RANGES)[number];
+export type AdminStatsResponse = z.infer<typeof AdminStatsResponseSchema>;

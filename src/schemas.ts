@@ -374,3 +374,96 @@ export const AdminAdjustBodySchema = z.object({
   delta: z.number().int().min(-100).max(100).refine((n) => n !== 0),
   memo: z.string().trim().max(200).optional(),
 });
+
+// ─── 이용 기록과 관리자 통계 (#55) ───────────────────────
+
+/** 기록하는 이벤트 이름 (DB analytics_events_event_check와 같은 값·순서) */
+export const ANALYTICS_EVENTS = [
+  'visit_start',
+  'login_click',
+  'login_complete',
+  'setup_start',
+  'setup_submit',
+  'questions_ready',
+  'check_done',
+  'interview_start',
+  'interview_complete',
+  'review_view',
+  'coins_view',
+  'coin_blocked',
+  'purchase_request',
+] as const;
+
+/** 브라우저가 만든 무작위 번호 (crypto.randomUUID 형식, DB와 같은 검사) */
+const RANDOM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** POST /api/events : 이용 기록 1건. IP·이름·이메일은 넣지 않는다 */
+export const AnalyticsEventBodySchema = z.object({
+  visitorId: z.string().regex(RANDOM_ID),
+  visitId: z.string().regex(RANDOM_ID),
+  event: z.enum(ANALYTICS_EVENTS),
+  path: z.string().max(200),
+  source: z.string().regex(/^[a-z0-9._-]{1,60}$/),
+  device: z.enum(['mobile', 'desktop']),
+  isReturn: z.boolean(),
+  props: z
+    .record(z.string().regex(/^[a-z_]{1,20}$/), z.union([z.string().max(40), z.number(), z.boolean()]))
+    .refine((o) => Object.keys(o).length <= 5)
+    .optional(),
+});
+
+/** 통계 기간: 오늘, 최근 7일, 전체 */
+export const ANALYTICS_RANGES = ['today', '7d', 'all'] as const;
+
+/** 퍼널 단계 (DB admin_analytics의 steps와 같은 순서) */
+export const FUNNEL_STEPS = [
+  'visit',
+  'login',
+  'setup_start',
+  'questions_ready',
+  'check_done',
+  'interview_start',
+  'interview_complete',
+  'review_view',
+] as const;
+
+const Count = z.number().int().nonnegative();
+
+/** GET /api/admin/stats : 관리자 방문·이탈 통계 (DB admin_analytics()가 만든 모양 그대로) */
+export const AdminStatsResponseSchema = z.object({
+  range: z.enum(ANALYTICS_RANGES),
+  firstDay: z.string(),
+  today: z.string(),
+  summary: z.object({
+    visits: Count,
+    visitors: Count,
+    newVisits: Count,
+    returnVisits: Count,
+    mobileVisits: Count,
+    signups: Count,
+  }),
+  daily: z.array(
+    z.object({
+      day: z.string(),
+      visits: Count,
+      visitors: Count,
+      newVisits: Count,
+      returnVisits: Count,
+      signups: Count,
+    }),
+  ),
+  funnel: z.array(z.object({ step: z.enum(FUNNEL_STEPS), total: Count, newVisits: Count, returnVisits: Count })),
+  login: z.object({ guestVisits: Count, clicked: Count, completed: Count }),
+  coins: z.object({
+    blockedVisits: Count,
+    blockedAtStart: Count,
+    blockedAtSetup: Count,
+    purchasedAfterBlock: Count,
+    coinsViewVisits: Count,
+    purchaseVisits: Count,
+    setupSubmitVisits: Count,
+  }),
+  sources: z.array(z.object({ source: z.string(), visits: Count, visitors: Count, returningVisitors: Count })),
+  devices: z.array(z.object({ device: z.enum(['mobile', 'desktop']), visits: Count })),
+  totals: z.object({ users: Count, sessions: Count, purchaseRequests: Count, approvedRequests: Count }),
+});

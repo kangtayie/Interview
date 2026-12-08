@@ -8,6 +8,7 @@ import Redirect from '@/components/Redirect';
 import { useInterview } from '@/context/InterviewContext';
 import { useMedia, type DeviceIssue, type DeviceOption, type DeviceState } from '@/context/MediaContext';
 import { useAudioLevel } from '@/hooks/useAudioLevel';
+import { track } from '@/lib/analytics';
 
 /**
  * 장비 점검 화면 (F2).
@@ -110,7 +111,14 @@ function Check() {
         <button className="btn" onClick={() => router.push('/setup')}>
           ← 이전
         </button>
-        <button className="btn primary" onClick={() => router.push('/interview')} disabled={!allOn}>
+        <button
+          className="btn primary"
+          onClick={() => {
+            track('check_done');
+            router.push('/interview');
+          }}
+          disabled={!allOn}
+        >
           다음 →
         </button>
       </div>

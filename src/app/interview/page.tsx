@@ -10,6 +10,7 @@ import { useMedia } from '@/context/MediaContext';
 import { useAnswerRecorder } from '@/hooks/useAnswerRecorder';
 import { useInterviewerVoice, VOICE_ENGINE_LABELS } from '@/hooks/useInterviewerVoice';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { track, useTrackOnce } from '@/lib/analytics';
 import { playGo, playTick } from '@/lib/beep';
 import { isQuotaError, requestPersistentStorage, saveVideo, videoKeyFor } from '@/lib/historyStore';
 import { ANSWER_TIME_MS, SELF_INTRO_TIME_MS } from '@/schemas';
@@ -153,6 +154,9 @@ function Interview({
     };
   }, [phase, questionText, voice, part]);
 
+  // 이어서 하는 면접인지 함께 남긴다 (#55)
+  useTrackOnce('interview_start', true, { resumed: startIndex > 0 || startPart !== 'main' });
+
   // 영상을 저장하기 전에, 공간이 부족해도 브라우저가 먼저 지우지 않게 요청해 둔다
   useEffect(() => {
     void requestPersistentStorage();
@@ -268,6 +272,7 @@ function Interview({
     if (index + 1 >= turns.length) {
       stopMedia(); // 답변이 다 끝났으니 바로 카메라를 끈다
       completeSession();
+      track('interview_complete');
       const closing = '수고하셨습니다. 이것으로 면접을 마치겠습니다.';
       setReaction(closing);
       setPhase('ending');

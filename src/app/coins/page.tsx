@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import LoginNeeded from '@/components/LoginNeeded';
 import { useAuth } from '@/context/AuthContext';
 import { useCoins } from '@/context/CoinContext';
+import { track, useTrackOnce } from '@/lib/analytics';
 import { MAX_COINS_PER_PURCHASE, MAX_DEPOSITOR_CHARS } from '@/schemas';
 import { ApiRequestError } from '@/services/api';
 import {
@@ -41,6 +42,7 @@ export default function CoinsPage() {
   const [empty] = useState(
     () => typeof window !== 'undefined' && new URL(window.location.href).searchParams.has('empty'),
   );
+  useTrackOnce('coins_view', true, { empty });
 
   if (status === 'guest') return <LoginNeeded next="/coins" />;
   if (!coins) {
@@ -70,6 +72,7 @@ export default function CoinsPage() {
     setMessage(null);
     try {
       await requestCoinPurchase(count, depositor.trim());
+      track('purchase_request', { coins: count });
       setMessage({
         kind: 'ok',
         text: `구매 요청을 받았어요. 입금이 확인되면 ${CHARGE_WINDOW_TEXT} 안에 코인 ${count}개가 들어와요.`,

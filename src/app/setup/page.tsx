@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import JobPicker, { DETAIL_EXAMPLES, JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
 import { useCoins } from '@/context/CoinContext';
 import { useInterview } from '@/context/InterviewContext';
+import { track, useTrackOnce } from '@/lib/analytics';
 import { checkPdfBytes, formatBytes, PDF_MESSAGES } from '@/lib/pdfCheck';
 import { MAX_DOC_BYTES, MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS } from '@/schemas';
 import { ApiRequestError, generateQuestions } from '@/services/api';
@@ -68,6 +69,7 @@ function SetupForm() {
   const router = useRouter();
   const { session, startSession } = useInterview();
   const { refresh: refreshCoins } = useCoins();
+  useTrackOnce('setup_start');
 
   const initialRole = splitRole(session?.role ?? '');
   const [category, setCategory] = useState(initialRole.category);
@@ -172,6 +174,7 @@ function SetupForm() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!canSubmit) return;
+    track('setup_submit');
     setSubmitting(true);
     setError(null);
 
@@ -182,6 +185,7 @@ function SetupForm() {
       const result = await questionsWithTicket(role.trim(), resume);
       if (!result) {
         // 코인이 없어 면접권을 받지 못함 → 코인 구매 화면으로
+        track('coin_blocked', { where: 'setup' });
         router.push('/coins?empty=1');
         return;
       }
@@ -202,6 +206,7 @@ function SetupForm() {
         })),
       };
       startSession(newSession, notice);
+      track('questions_ready');
       router.push('/check');
     } catch (err) {
       setError(
