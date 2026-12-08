@@ -647,6 +647,10 @@ input[type='range'] { accent-color: var(--primary); }
 .coin-total b { font-size: 18px; }
 .coin-bank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 16px; border: 1px dashed var(--border); border-radius: 10px; background: var(--bg); }
 .coin-account { font-size: 17px; letter-spacing: 0.02em; color: var(--text) !important; }
+.coin-account-btn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; margin: -6px -10px; border: none; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.coin-account-btn:hover { background: var(--primary-soft); }
+.coin-account-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.coin-copy { font-size: 12px; font-weight: 600; color: var(--primary); }
 .coin-ok { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--green-soft); color: #0b6b35; font-size: 14px; }
 .coin-history h4 { margin-bottom: 10px; }
 .coin-req { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }

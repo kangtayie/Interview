@@ -332,7 +332,7 @@ export const CoinStatusResponseSchema = z.object({
   requests: z.array(CoinPurchaseRequestSchema),
   /** 입금 계좌. 서버에 설정하지 않았으면 null */
   bank: z
-    .object({ bankName: z.string(), accountNumber: z.string(), holder: z.string() })
+    .object({ bankName: z.string(), accountNumber: z.string(), holder: z.string().nullable() })
     .nullable(),
 });
 

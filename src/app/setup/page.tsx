@@ -4,10 +4,12 @@ import Image from 'next/image';
 import { useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import JobPicker, { DETAIL_EXAMPLES, JOB_CATEGORIES, OTHER_CATEGORY } from '@/components/JobPicker';
+import { useCoins } from '@/context/CoinContext';
 import { useInterview } from '@/context/InterviewContext';
 import { checkPdfBytes, formatBytes, PDF_MESSAGES } from '@/lib/pdfCheck';
 import { MAX_DOC_BYTES, MAX_PDF_BYTES, MAX_RESUME_CHARS, MAX_ROLE_CHARS, MIN_RESUME_CHARS } from '@/schemas';
 import { ApiRequestError, generateQuestions } from '@/services/api';
+import { startInterview } from '@/services/coins';
 import type { InterviewSession, ResumeInput } from '@/types';
 
 /** 고른 자소서 PDF. 질문을 만드는 요청에만 쓰고 어디에도 저장하지 않는다 (#22) */
@@ -65,6 +67,7 @@ export default function SetupPage() {
 function SetupForm() {
   const router = useRouter();
   const { session, startSession } = useInterview();
+  const { refresh: refreshCoins } = useCoins();
 
   const initialRole = splitRole(session?.role ?? '');
   const [category, setCategory] = useState(initialRole.category);
@@ -176,7 +179,13 @@ function SetupForm() {
       const resume: ResumeInput = pdf
         ? { kind: 'pdf', fileName: pdf.fileName, base64: pdf.base64 }
         : { kind: 'text', text: resumeText.trim() };
-      const { questions, notice } = await generateQuestions(role.trim(), resume);
+      const result = await questionsWithTicket(role.trim(), resume);
+      if (!result) {
+        // 코인이 없어 면접권을 받지 못함 → 코인 구매 화면으로
+        router.push('/coins?empty=1');
+        return;
+      }
+      const { questions, notice } = result;
       const newSession: InterviewSession = {
         id: crypto.randomUUID(),
         createdAt: new Date().toISOString(),
@@ -195,12 +204,32 @@ function SetupForm() {
       startSession(newSession, notice);
       router.push('/check');
     } catch (err) {
-      // 면접권이 없으면(시작 버튼을 거치지 않음) 서버가 no_ticket으로 막고, 그 안내를 그대로 보여 준다
       setError(
         err instanceof ApiRequestError ? err.message : '질문을 만들지 못했어요. 다시 시도해 주세요.',
       );
       setSubmitting(false);
     }
+  };
+
+  /**
+   * 질문을 만든다. 면접권 없이 들어왔으면(로그인하고 바로 정보 입력으로 온 경우 등) 여기서 면접권을 받고 다시 시도한다.
+   * 코인이 없어 면접권을 받지 못하면 null.
+   */
+  const questionsWithTicket = async (jobRole: string, resume: ResumeInput) => {
+    try {
+      return await generateQuestions(jobRole, resume);
+    } catch (err) {
+      if (!(err instanceof ApiRequestError) || err.code !== 'no_ticket') throw err;
+    }
+    try {
+      await startInterview(); // 코인 1개 사용 (관리자는 사용하지 않음)
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.code === 'no_coins') return null;
+      throw err;
+    } finally {
+      void refreshCoins();
+    }
+    return generateQuestions(jobRole, resume);
   };
 
   return (
