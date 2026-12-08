@@ -59,6 +59,11 @@ export default function JobPicker({ value, onChange, disabled }: Props) {
     : JOB_CATEGORIES;
 
   const pick = (c: string) => {
+    // 이미 고른 직무를 다시 누르면 선택을 취소하고, 다른 걸 고를 수 있게 창은 열어 둔다
+    if (c === value) {
+      onChange('');
+      return;
+    }
     onChange(c);
     setOpen(false);
     setQuery('');
@@ -102,6 +107,7 @@ export default function JobPicker({ value, onChange, disabled }: Props) {
                   key={c}
                   type="button"
                   className={c === value ? 'job-item active' : 'job-item'}
+                  aria-pressed={c === value}
                   onClick={() => pick(c)}
                 >
                   {c}
