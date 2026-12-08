@@ -192,7 +192,7 @@ export const ApiMetaSchema = z.object({
 
 export const ApiErrorSchema = z.object({
   error: z.object({
-    code: z.enum(['invalid_request', 'pdf_too_large', 'not_pdf', 'upstream_error', 'internal']),
+    code: z.enum(['invalid_request', 'unauthorized', 'pdf_too_large', 'not_pdf', 'upstream_error', 'internal']),
     /** 사용자에게 보여 줄 한국어 문장 */
     message: z.string(),
   }),
@@ -267,4 +267,23 @@ export const FeedbackRequestSchema = z.object({
 export const FeedbackResponseSchema = z.object({
   meta: ApiMetaSchema,
   items: z.array(QuestionFeedbackSchema),
+});
+
+// ─── 로그인과 내 면접 기록 (#39) ───────────────────────
+
+/** GET /api/me : 로그인 기능을 쓸 수 있는지(enabled)와 로그인한 사용자. 로그인하지 않았으면 user가 null */
+export const MeResponseSchema = z.object({
+  enabled: z.boolean(),
+  user: z
+    .object({
+      id: z.string().min(1),
+      email: z.string().nullable(),
+      name: z.string().nullable(),
+    })
+    .nullable(),
+});
+
+/** GET /api/sessions : 로그인한 사용자의 면접 기록, 최근 것부터 */
+export const SessionsResponseSchema = z.object({
+  sessions: z.array(InterviewSessionSchema),
 });
