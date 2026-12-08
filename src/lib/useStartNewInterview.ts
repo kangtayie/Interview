@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useCoins } from '@/context/CoinContext';
 import { useInterview } from '@/context/InterviewContext';
+import { track } from '@/lib/analytics';
 import { ApiRequestError } from '@/services/api';
 import { startInterview } from '@/services/coins';
 
@@ -38,6 +39,7 @@ export function useStartNewInterview(): { start: () => Promise<void>; starting: 
         await startInterview();
       } catch (err) {
         if (err instanceof ApiRequestError && err.code === 'no_coins') {
+          track('coin_blocked', { where: 'start' });
           router.push('/coins?empty=1');
         } else {
           window.alert(err instanceof ApiRequestError ? err.message : '면접을 시작하지 못했어요. 다시 시도해 주세요.');

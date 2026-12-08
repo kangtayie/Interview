@@ -12,6 +12,7 @@ import { CoinProvider } from '@/context/CoinContext';
 import { HistoryProvider } from '@/context/HistoryContext';
 import { InterviewProvider, useInterview } from '@/context/InterviewContext';
 import { MediaProvider } from '@/context/MediaContext';
+import { useAnalyticsVisit } from '@/lib/analytics';
 
 /** 모든 화면에 공통인 왼쪽 사이드바, 상단 바, 본문 영역 */
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -39,6 +40,7 @@ function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { notice } = useInterview();
   const { status } = useAuth();
+  useAnalyticsVisit();
   // 넓은 화면: 사이드바를 접고 펴기. 좁은 화면: 사이드바를 본문 위에 열고 닫기
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);

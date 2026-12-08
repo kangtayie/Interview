@@ -13,6 +13,7 @@ import {
   pickHeadline,
   type Headline,
 } from '@/lib/headline';
+import { trackLoginClick } from '@/lib/analytics';
 import { useStartNewInterview } from '@/lib/useStartNewInterview';
 
 const RECENT_COUNT = 3;
@@ -92,7 +93,7 @@ export default function Home() {
               </p>
             )}
             {/* 로그인은 서버 라우트(/auth/login)를 거쳐 Google로 가므로 화면 이동이 아닌 링크로 연다 */}
-            <a className="btn lg google-btn home-google-btn" href={loginHref(next)}>
+            <a className="btn lg google-btn home-google-btn" href={loginHref(next)} onClick={() => trackLoginClick('home')}>
               <GoogleMark /> Google로 시작하기
             </a>
             <p className="home-legal">

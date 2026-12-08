@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { loginHref, useAuth } from '@/context/AuthContext';
 import { useCoins } from '@/context/CoinContext';
 import { useHistory } from '@/context/HistoryContext';
+import { trackLoginClick } from '@/lib/analytics';
 
 /** 사이드바 아래 계정 칸 (#39): 로그인 버튼 또는 로그인한 계정과 로그아웃, 기록 저장 안내 */
 export default function AccountBox() {
@@ -30,7 +31,7 @@ export default function AccountBox() {
       {status === 'guest' && (
         <>
           {/* 로그인은 서버 라우트(/auth/login)를 거쳐 Google로 가므로 화면 이동이 아닌 링크로 연다 */}
-          <a className="btn sm block google-btn" href={loginHref(pathname)}>
+          <a className="btn sm block google-btn" href={loginHref(pathname)} onClick={() => trackLoginClick('sidebar')}>
             <GoogleMark /> Google로 로그인
           </a>
           <p className="account-hint">로그인하면 다른 기기에서도 지난 면접을 볼 수 있어요.</p>
