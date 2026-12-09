@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CONTACT_EMAIL, EFFECTIVE_DATE, SERVICE_NAME } from '@/lib/legal';
 
-export const metadata: Metadata = { title: '이용약관 · aiin 모의면접' };
+export const metadata: Metadata = { title: '이용약관 · AiiN 모의면접' };
 
 /** 이용약관. 로그인하지 않아도 열린다 (Google 로그인 앱 게시에 필요한 공개 주소) */
 export default function TermsPage() {
