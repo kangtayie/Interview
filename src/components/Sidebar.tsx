@@ -46,7 +46,7 @@ export default function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   return (
     <aside className="sidebar">
       <Link href="/" className="brand" onClick={onNavigate}>
-        <Image src="/logo.png" alt="aiin" width={383} height={185} className="brand-logo" />
+        <Image src="/AiiN_logo.png" alt="AiiN" width={560} height={289} className="brand-logo" />
       </Link>
 
       <button className="btn primary block" onClick={startNew} disabled={starting}>
