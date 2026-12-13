@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import AnswerVideo from '@/components/AnswerVideo';
 import { useStartNewInterview } from '@/lib/useStartNewInterview';
@@ -12,7 +13,7 @@ import type { Answer, InterviewSession } from '@/types';
  * 지금은 받아쓴 글(현재는 직접 입력한 답변)만 채워져 있다.
  * - #14 답변 영상: 이 브라우저(IndexedDB)에서 재생하고, 원하는 영상만 내 컴퓨터에 저장
  * - #16 말하기 지표 → 지표 자리
- * - #13 피드백 → 피드백 자리
+ * - #13 피드백 → 피드백 자리 (지금은 보고서 샘플 /feedback 로 가는 링크)
  * - #19 다시 보기 화면 완성
  */
 const seconds = (answer: Answer | null) => (answer ? Math.round(answer.durationMs / 1000) : 0);
@@ -79,7 +80,12 @@ export default function ReviewView({ session }: { session: InterviewSession }) {
           {/* TODO(#16): 말하기 지표 */}
           <div className="placeholder small">말하기 지표 (준비 중)</div>
           {/* TODO(#13): 기준별 점수와 문장 단위 개선점 */}
-          <div className="placeholder small">피드백 (준비 중)</div>
+          <div className="report-entry-link">
+            <span>면접이 끝나면 이런 피드백 보고서를 받게 돼요.</span>
+            <Link href="/feedback" className="btn sm">
+              피드백 보고서 샘플 보기
+            </Link>
+          </div>
         </section>
 
         <aside className="card sticky log">
