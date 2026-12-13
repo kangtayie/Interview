@@ -34,7 +34,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 const MOBILE_QUERY = '(max-width: 900px)';
 
 /** 로그인하지 않아도 여는 화면. 로그인 전에는 사이드바 없이 보여 준다 */
-const PUBLIC_PATHS = ['/', '/privacy', '/terms'];
+const PUBLIC_PATHS = ['/', '/privacy', '/terms', '/feedback'];
 
 function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();

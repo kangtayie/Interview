@@ -708,3 +708,70 @@ input[type='range'] { accent-color: var(--primary); }
   .stat-funnel .stat-note { grid-column: 1 / -1; order: 4; }
   .stat-cell-bar { grid-template-columns: 64px auto; }
 }
+
+/* ─── 실전 피드백 보고서 (/feedback) ─── */
+.report h3 { font-size: 17px; }
+.report .page-head .chip { vertical-align: middle; }
+.report-print { flex-shrink: 0; }
+.report-hero { display: grid; grid-template-columns: 320px 1fr; gap: 12px; align-items: center; }
+.report-avatar { object-fit: cover; object-position: 50% 15%; }
+.call-status.done .dot { background: #4ade80; }
+.report-summary { color: #fff; font-size: 20px; font-weight: 600; line-height: 1.55; word-break: keep-all; }
+.report-grades { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.report-grades div { display: flex; justify-content: space-between; gap: 8px; padding: 9px 16px; border-radius: 10px; background: #2a2e38; color: #c9cede; font-size: 14px; }
+.report-grades dd { margin: 0; font-weight: 700; }
+.report-grades dd.good { color: #4ade80; }
+.report-grades dd.improve { color: #ffab4a; }
+.report-item { display: flex; flex-direction: column; gap: 10px; }
+.report-item + .report-item { padding-top: 18px; border-top: 1px solid var(--border); }
+.report-item h4 { font-size: 15px; line-height: 1.5; word-break: keep-all; }
+.report-item h4 .chip { margin-right: 8px; }
+.report-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.report-answers > div { padding: 12px 14px; border-radius: 10px; background: var(--bg); font-size: 14px; word-break: keep-all; }
+.report-answers > .model { background: var(--primary-soft); }
+.report-answers h5 { margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+.report-answers .model h5 { color: var(--primary); }
+.report-line { display: flex; gap: 10px; padding: 10px 14px; border-radius: 10px; font-size: 14px; word-break: keep-all; }
+.report-line b { flex-shrink: 0; }
+.report-line.good { background: var(--green-soft); }
+.report-line.good b { color: #0b6b35; }
+.report-line.improve { background: var(--orange-soft); }
+.report-line.improve b { color: #8a4b00; }
+.report-todos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.report-todos label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.report-todos input { flex-shrink: 0; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
+.report-todos input:checked + span { color: var(--muted); text-decoration: line-through; }
+.report-stats-title { padding-top: 18px; border-top: 1px solid var(--border); }
+.report-stats { margin: 0; display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+.report-stats div { padding: 10px; border-radius: 10px; background: var(--bg); }
+.report-stats dt { font-size: 12px; color: var(--muted); }
+.report-stats dd { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.report-entry-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: 12px; background: var(--primary-soft); font-size: 14px; }
+.report-entry-link .btn { text-decoration: none; }
+@media (max-width: 900px) {
+  .report-hero { grid-template-columns: 1fr; }
+  .report-grades { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .report-answers { grid-template-columns: 1fr; }
+  .report-line { flex-direction: column; gap: 2px; }
+  .report-summary br { display: none; }
+  .report .page-head { flex-direction: column; align-items: flex-start; }
+}
+/* PDF로 저장: 메뉴와 버튼을 빼고 보고서만 남긴다 */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body:has(.report) { background: #fff; }
+  body:has(.report) :is(.sidebar, .topbar, .site-footer, .report-print, .report-restart) { display: none; }
+  body:has(.report) .main { padding: 0; }
+  .report, .report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .report .split { display: flex; flex-direction: column; align-items: stretch; }
+  .report .sticky { position: static; }
+  .report .card { box-shadow: none; }
+  .report-hero { grid-template-columns: 220px 1fr; }
+  .report-summary { font-size: 15px; }
+  .report-grades { grid-template-columns: repeat(4, 1fr); }
+  .report-grades div { padding: 8px 10px; font-size: 12px; }
+  .report-answers { grid-template-columns: 1fr 1fr; }
+  .report-item, .report .call, .report aside { break-inside: avoid; }
+}
